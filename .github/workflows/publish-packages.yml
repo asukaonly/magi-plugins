@@ -1,0 +1,60 @@
+name: Publish Plugin Packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/**"
+      - "registry.json"
+      - "scripts/package_archives.py"
+      - ".github/workflows/publish-packages.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-packages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and upload deterministic plugin archives
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Install registry dependencies
+        run: python -m pip install -r scripts/registry-requirements.txt
+      - name: Build and verify per-plugin archives
+        run: python scripts/package_archives.py --output-dir dist/packages --registry registry.json
+      - name: Ensure packages release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view packages --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create packages \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Plugin Packages" \
+              --notes "Immutable per-plugin .tar.gz archives indexed by registry.json (v5)." \
+              --target main
+          fi
+      - name: Upload missing versioned plugin archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing="$(gh release view packages --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')"
+          to_upload=()
+          for archive in dist/packages/*.tar.gz; do
+            name="$(basename "$archive")"
+            if ! printf '%s\n' "$existing" | grep -Fxq "$name"; then
+              to_upload+=("$archive")
+            fi
+          done
+          if [ "${#to_upload[@]}" -gt 0 ]; then
+            gh release upload packages "${to_upload[@]}" --repo "${GITHUB_REPOSITORY}"
+            echo "Uploaded ${#to_upload[@]} new plugin package archives."
+          else
+            echo "All plugin package archives are already published."
+          fi

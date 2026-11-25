@@ -1,6 +1,9 @@
 {
-  "registry_version": "4",
+  "registry_version": "5",
   "repo_url": "https://github.com/asukaonly/magi-plugins.git",
+  "archive_urls": [
+    "https://codeload.github.com/asukaonly/magi-plugins/tar.gz/refs/heads/main"
+  ],
   "plugins": [
     {
       "plugin_id": "agent_history_core",
@@ -33,7 +36,9 @@
         "windows",
         "linux"
       ],
-      "package_sha256": "4804471a69f75248c358e39f962768cdb5cb34153427867ac84084b91d43b930"
+      "package_sha256": "4804471a69f75248c358e39f962768cdb5cb34153427867ac84084b91d43b930",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/agent_history_core-0.3.6.tar.gz",
+      "archive_sha256": "7bc67a5152ff5ee40f1c672421d63ed0646fadba685dd0434a52781532f48bfa"
     },
     {
       "plugin_id": "apple-photos",
@@ -437,7 +442,9 @@
           }
         ]
       },
-      "package_sha256": "dd35c873ca876822cbe1bd47b7cb7946d74646ca3d1308030c70a15ebf3eaa01"
+      "package_sha256": "dd35c873ca876822cbe1bd47b7cb7946d74646ca3d1308030c70a15ebf3eaa01",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/apple-photos-0.3.8.tar.gz",
+      "archive_sha256": "9f9ce3ca6dd4d88b74c03af79eba0716ab171158d16a3c6d51946213a15e45e8"
     },
     {
       "plugin_id": "apple-health",
@@ -527,7 +534,9 @@
           ]
         }
       ],
-      "package_sha256": "69a6721fba6c18f8c4eb3316cb461232a38dc44a32c9ef78ccb1131246086575"
+      "package_sha256": "69a6721fba6c18f8c4eb3316cb461232a38dc44a32c9ef78ccb1131246086575",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/apple-health-0.1.0.tar.gz",
+      "archive_sha256": "861725a2ff22f84ce463efda4fc403622b528b3572ef17db7177cc4eed308345"
     },
     {
       "plugin_id": "browser_history_core",
@@ -559,7 +568,9 @@
         "windows",
         "macos"
       ],
-      "package_sha256": "5e0da287da4e536cc9fc09e9aca3303cb1dccf7f5f471a8b0fdd7e77e71ba362"
+      "package_sha256": "5e0da287da4e536cc9fc09e9aca3303cb1dccf7f5f471a8b0fdd7e77e71ba362",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/browser_history_core-0.3.2.tar.gz",
+      "archive_sha256": "fa75d5ba4d6a052892b5824c3826faa45147922e8465aa265572153812cacc40"
     },
     {
       "plugin_id": "calendar",
@@ -837,7 +848,9 @@
           }
         ]
       },
-      "package_sha256": "d94b5b924918ed29f1abb2099852dfe053cdf8f9a150b63c0d9dea8a54a1177c"
+      "package_sha256": "d94b5b924918ed29f1abb2099852dfe053cdf8f9a150b63c0d9dea8a54a1177c",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/calendar-0.3.6.tar.gz",
+      "archive_sha256": "6ab8e8de86118ac70d24a58452a3934a7a8fc9035d8a4ab245da21dfb22d8a89"
     },
     {
       "plugin_id": "chatgpt-history",
@@ -899,7 +912,9 @@
         "linux"
       ],
       "data_locality": "local_only",
-      "package_sha256": "0dbd0077c6d27c7d5c82c4b93a71e1a9b2f9069a619b55947626996c69c1c6b4"
+      "package_sha256": "0dbd0077c6d27c7d5c82c4b93a71e1a9b2f9069a619b55947626996c69c1c6b4",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/chatgpt-history-0.2.2.tar.gz",
+      "archive_sha256": "1070622cfac519c2f74341de66648fae8c5d5918d9ae1065874dd59bb894cd4f"
     },
     {
       "plugin_id": "chrome-history",
@@ -1298,7 +1313,9 @@
           }
         ]
       },
-      "package_sha256": "18850efc8062d9ae4e4a0b37b1cf002f3fae01ad72ac90ab3e43373cb207a8d0"
+      "package_sha256": "18850efc8062d9ae4e4a0b37b1cf002f3fae01ad72ac90ab3e43373cb207a8d0",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/chrome-history-0.3.6.tar.gz",
+      "archive_sha256": "ab863e73646c1390014030498dfb0d5a43d17b6c145452cb93f005eb1039a2c7"
     },
     {
       "plugin_id": "claude-code",
@@ -1544,7 +1561,9 @@
           }
         ]
       },
-      "package_sha256": "9d35e713a2679f4bc4faa6cd8fb3fe6213c210144a81feab427b79a1e6aefd19"
+      "package_sha256": "9d35e713a2679f4bc4faa6cd8fb3fe6213c210144a81feab427b79a1e6aefd19",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/claude-code-0.3.5.tar.gz",
+      "archive_sha256": "2c830bb4a839cf55e2a5923242f380851d893c41cda3cecddc756c95a868695d"
     },
     {
       "plugin_id": "codex",
@@ -1790,7 +1809,9 @@
           }
         ]
       },
-      "package_sha256": "df23a2992e0709fc00c208600619db759f11f3e02e4f35b56355278ba0afbb98"
+      "package_sha256": "df23a2992e0709fc00c208600619db759f11f3e02e4f35b56355278ba0afbb98",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/codex-0.3.5.tar.gz",
+      "archive_sha256": "e0d58d388db29d59f5b750c6107c4037fe0f9565262a00ff553064acd731fe60"
     },
     {
       "plugin_id": "edge-history",
@@ -2158,7 +2179,9 @@
           }
         ]
       },
-      "package_sha256": "69c3b571ecdbb1fd77dc995797d425ae3ae5f594efc68ea5117ca29d02f90dc6"
+      "package_sha256": "69c3b571ecdbb1fd77dc995797d425ae3ae5f594efc68ea5117ca29d02f90dc6",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/edge-history-0.3.6.tar.gz",
+      "archive_sha256": "8d5b0ac870b7c8415a3303eff28f825fbccd59603de5ad00c3fe9c8edeb81994"
     },
     {
       "plugin_id": "firefox-history",
@@ -2529,7 +2552,9 @@
           }
         ]
       },
-      "package_sha256": "656a6135ff68d7d0714d99529a34a58ce214a208cdd2b076e587506435e2905f"
+      "package_sha256": "656a6135ff68d7d0714d99529a34a58ce214a208cdd2b076e587506435e2905f",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/firefox-history-0.3.6.tar.gz",
+      "archive_sha256": "edbcd3463aba88a26f80ab46f64768a82e655bbe48a54e6b7c200ba8417c8940"
     },
     {
       "plugin_id": "git-activity",
@@ -2879,7 +2904,9 @@
           }
         ]
       },
-      "package_sha256": "01acf8ee7775181fbf9c1f0585cffed9e6d4ed3f056a6ae50a37844730b32147"
+      "package_sha256": "01acf8ee7775181fbf9c1f0585cffed9e6d4ed3f056a6ae50a37844730b32147",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/git-activity-0.3.7.tar.gz",
+      "archive_sha256": "17cee974e027814214d752ea85d30c03219a29814476e0ebe81b433d94d92449"
     },
     {
       "plugin_id": "github-activity",
@@ -3126,7 +3153,9 @@
           }
         }
       },
-      "package_sha256": "3eb01f2adfef9f11aa76853edb0246669aae1795bf8887a2f54d3594516123c8"
+      "package_sha256": "3eb01f2adfef9f11aa76853edb0246669aae1795bf8887a2f54d3594516123c8",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/github-activity-0.3.4.tar.gz",
+      "archive_sha256": "30d0022b737701eac9153e044c7888c1f89f5fc8163f7acce40abb4583464f82"
     },
     {
       "plugin_id": "gmail",
@@ -3317,7 +3346,9 @@
         "linux"
       ],
       "data_locality": "local_only",
-      "package_sha256": "940097a41b6f2b9f8a155ec46785422a8d9d59785a3113d8619068641603498a"
+      "package_sha256": "940097a41b6f2b9f8a155ec46785422a8d9d59785a3113d8619068641603498a",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/gmail-0.1.0.tar.gz",
+      "archive_sha256": "4f4348755df59e671a03598e02b165de212e634725abf1318cdcdee12478ee84"
     },
     {
       "plugin_id": "local-documents",
@@ -3617,7 +3648,9 @@
           }
         }
       },
-      "package_sha256": "16e6862ea42ac6acc79a5b4a4338360b3d9a73c88b341477828cd15b4132aaed"
+      "package_sha256": "16e6862ea42ac6acc79a5b4a4338360b3d9a73c88b341477828cd15b4132aaed",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/local-documents-0.3.7.tar.gz",
+      "archive_sha256": "23f9edfb27120be1ebceb8e54b10a9606a9080ff38fe1ec43b370e5d47de5eeb"
     },
     {
       "plugin_id": "local-photos",
@@ -4024,7 +4057,9 @@
           }
         ]
       },
-      "package_sha256": "4e1a675b54286150495c374de835940a129608362e36f0e33a45ac48f3b25165"
+      "package_sha256": "4e1a675b54286150495c374de835940a129608362e36f0e33a45ac48f3b25165",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/local-photos-0.3.9.tar.gz",
+      "archive_sha256": "1a880f50a24942e1ee96dd77a80936ba9273e1e44f1ab433354605be18e869a6"
     },
     {
       "plugin_id": "mail_core",
@@ -4056,7 +4091,9 @@
         "windows",
         "linux"
       ],
-      "package_sha256": "b6c1c01c10b95b5b301f77bdbadfb8f6c082770bb6ac5c121f01eda3f5f2c43a"
+      "package_sha256": "b6c1c01c10b95b5b301f77bdbadfb8f6c082770bb6ac5c121f01eda3f5f2c43a",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/mail_core-0.1.0.tar.gz",
+      "archive_sha256": "e54c878130a231198ad92d7c4a1be0b1ed61ea00f4d5d617988be62ddd5f1bdb"
     },
     {
       "plugin_id": "netease-music",
@@ -4415,7 +4452,9 @@
           }
         ]
       },
-      "package_sha256": "09ca7745db6c4dfea9f067aa62d0a8647a2343a05266d1dd7cb1209801a69f3d"
+      "package_sha256": "09ca7745db6c4dfea9f067aa62d0a8647a2343a05266d1dd7cb1209801a69f3d",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/netease-music-0.3.6.tar.gz",
+      "archive_sha256": "e840c456090871ec3c2a29a58badfd8a550367c5e8c4182f200587bc0f31c62e"
     },
     {
       "plugin_id": "obsidian-vault",
@@ -4631,7 +4670,9 @@
           }
         }
       },
-      "package_sha256": "158447b402f73caede6b820ac3dbb1c3e3c8eeb89e33905785c4710267164e1f"
+      "package_sha256": "158447b402f73caede6b820ac3dbb1c3e3c8eeb89e33905785c4710267164e1f",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/obsidian-vault-0.3.6.tar.gz",
+      "archive_sha256": "90a4f2921f2a382ce09c0b2e7d0cfd3cf69c964bc63f1ff6d7aac090e950a59d"
     },
     {
       "plugin_id": "photo_library_core",
@@ -4663,7 +4704,9 @@
         "macos",
         "windows"
       ],
-      "package_sha256": "4430e7db57f3f2aac353c3731933e46790569aea04fa126dc742ed0feeeb7e05"
+      "package_sha256": "4430e7db57f3f2aac353c3731933e46790569aea04fa126dc742ed0feeeb7e05",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/photo_library_core-0.3.3.tar.gz",
+      "archive_sha256": "6169bd2da4a6059867cfd464aa5d61fca24ed838b4367f04a626cbf2ea8b30f2"
     },
     {
       "plugin_id": "safari-history",
@@ -5065,7 +5108,9 @@
           }
         ]
       },
-      "package_sha256": "2c5913f422ad1c5250401f1c74a33fa70b8ac2539c6a7ef6741c0a30f8520aac"
+      "package_sha256": "2c5913f422ad1c5250401f1c74a33fa70b8ac2539c6a7ef6741c0a30f8520aac",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/safari-history-0.3.6.tar.gz",
+      "archive_sha256": "2f2bca1afd6dfcf2d8cf45acb6d65d60d551df15c7422ecc754db1a0127648de"
     },
     {
       "plugin_id": "screen-time",
@@ -5186,7 +5231,9 @@
           "en": "Lets magi see your screen-time usage"
         }
       },
-      "package_sha256": "39924ecfee6311522be31eadb59375c4c835db52725944568f92e98c8a65dd0d"
+      "package_sha256": "39924ecfee6311522be31eadb59375c4c835db52725944568f92e98c8a65dd0d",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/screen-time-0.4.5.tar.gz",
+      "archive_sha256": "f275f51a3bdcd0cbd40050852fe2b09d4bc361a4afee2d6b99d9da4f916093d0"
     },
     {
       "plugin_id": "screenshot_timeline",
@@ -5574,7 +5621,9 @@
           "en": "Lets magi see what's on your screen"
         }
       },
-      "package_sha256": "1ff3f2c8caab3f7e8da9a83160077dcd892ec8ac5329226359ebc6060f049cf0"
+      "package_sha256": "1ff3f2c8caab3f7e8da9a83160077dcd892ec8ac5329226359ebc6060f049cf0",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/screenshot_timeline-0.7.6.tar.gz",
+      "archive_sha256": "e2fc1667839434fde4c58648f271839ad5ecaed2921b52d784072948c9d137a2"
     },
     {
       "plugin_id": "steam-play-history",
@@ -5933,7 +5982,9 @@
           }
         ]
       },
-      "package_sha256": "7812be7d489ffadd3ae35adc4b8f9b7d97039ac0f9320a6434ef782f566a4abf"
+      "package_sha256": "7812be7d489ffadd3ae35adc4b8f9b7d97039ac0f9320a6434ef782f566a4abf",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/steam-play-history-0.3.7.tar.gz",
+      "archive_sha256": "226a2bdfaf67408a607d26297ed3c53f51ebf3d546b4ca042014e391fbe09cd7"
     },
     {
       "plugin_id": "storage-mysql",
@@ -6090,7 +6141,9 @@
         "linux"
       ],
       "data_locality": "uploads",
-      "package_sha256": "567e96fb5e6792f1da1c875b5a3e110cfac600933507dd4078e765840876c2ea"
+      "package_sha256": "567e96fb5e6792f1da1c875b5a3e110cfac600933507dd4078e765840876c2ea",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/storage-mysql-1.0.0.tar.gz",
+      "archive_sha256": "8653c816da05f5a2009a7247cd1c6b712f5fa0d10741e289c2c89dac41598b30"
     },
     {
       "plugin_id": "system-media",
@@ -6247,7 +6300,9 @@
           "en": "Lets magi see music playing on this device"
         }
       },
-      "package_sha256": "9699983cdb6a1d6b59ad0630353ac2a4f616a440637469a13e496b9fe41f435e"
+      "package_sha256": "9699983cdb6a1d6b59ad0630353ac2a4f616a440637469a13e496b9fe41f435e",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/system-media-0.3.6.tar.gz",
+      "archive_sha256": "5c6657b89913f0b347b98481b151422b74af4051519f4022bb5ce5e9f6b342b5"
     },
     {
       "plugin_id": "telegram",
@@ -6409,7 +6464,9 @@
         "windows",
         "macos"
       ],
-      "package_sha256": "d9f849cb463f42a6503217d04a4a7095f4b7640c8ffa4f87bc731aa99f5f62f5"
+      "package_sha256": "d9f849cb463f42a6503217d04a4a7095f4b7640c8ffa4f87bc731aa99f5f62f5",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/telegram-0.3.7.tar.gz",
+      "archive_sha256": "2bd2425340548dfb76c791327f5bec32e60ae5532b1af67f4a74b172d9cde6c2"
     },
     {
       "plugin_id": "terminal-history",
@@ -6693,7 +6750,9 @@
           }
         ]
       },
-      "package_sha256": "0aa471ef3a5d64d6896c7578e2c4fef2c40252a2fcee5e3fdd50a8e8c427528f"
+      "package_sha256": "0aa471ef3a5d64d6896c7578e2c4fef2c40252a2fcee5e3fdd50a8e8c427528f",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/terminal-history-0.3.5.tar.gz",
+      "archive_sha256": "29c1fbe1b3d5b480a0797f46ec72387b949f199230d42e2631d16b6220989a05"
     },
     {
       "plugin_id": "weixin",
@@ -6982,7 +7041,9 @@
         "windows",
         "macos"
       ],
-      "package_sha256": "ac7efe18a1446b87e2dee218a5d58978580ab128bf69dc9537eecd4bdbb80691"
+      "package_sha256": "ac7efe18a1446b87e2dee218a5d58978580ab128bf69dc9537eecd4bdbb80691",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/weixin-0.3.5.tar.gz",
+      "archive_sha256": "005818e81677d93ff6f6cb71392e61bc644f9c3ff326c90301125653ac4a70b8"
     }
   ]
 }

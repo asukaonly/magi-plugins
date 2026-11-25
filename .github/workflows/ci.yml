@@ -121,6 +121,7 @@ jobs:
         run: >-
           python -m pytest -p no:cacheprovider
           scripts/test_build_registry.py
+          scripts/test_package_archives.py
           scripts/test_package_identity.py
           scripts/test_refresh_script.py
           scripts/test_registry_contract.py

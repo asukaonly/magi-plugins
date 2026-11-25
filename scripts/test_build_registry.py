@@ -233,12 +233,24 @@ def test_generated_registry_and_history_match_frozen_package_metadata() -> None:
         "packages"
     ]
 
-    assert registry["registry_version"] == "4"
+    assert registry["registry_version"] == "5"
+    assert registry["archive_urls"] == [
+        "https://codeload.github.com/asukaonly/magi-plugins/tar.gz/refs/heads/main"
+    ]
     assert registry["plugins"]
     for entry in registry["plugins"]:
         digest = entry["package_sha256"]
         assert len(digest) == 64
         assert set(digest) <= set("0123456789abcdef")
+        assert entry["archive_url"].startswith(
+            "https://github.com/asukaonly/magi-plugins/releases/download/packages/"
+        )
+        assert entry["archive_url"].endswith(
+            f"/{entry['plugin_id']}-{entry['version']}.tar.gz"
+        )
+        archive_digest = entry["archive_sha256"]
+        assert len(archive_digest) == 64
+        assert set(archive_digest) <= set("0123456789abcdef")
         metadata = build_registry.tracked_plugin_package_metadata(
             ROOT,
             ROOT / entry["path"],

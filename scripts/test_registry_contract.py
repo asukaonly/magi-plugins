@@ -59,8 +59,11 @@ def _entry(plugin_id: str = "example", **overrides):
 
 def _index(*entries):
     return {
-        "registry_version": "4",
+        "registry_version": "5",
         "repo_url": "https://github.com/asukaonly/magi-plugins.git",
+        "archive_urls": [
+            "https://codeload.github.com/asukaonly/magi-plugins/tar.gz/refs/heads/main"
+        ],
         "plugins": list(entries),
     }
 
@@ -150,7 +153,7 @@ def test_manifest_rejects_fields_that_host_manifest_cannot_parse() -> None:
         )
 
 
-@pytest.mark.parametrize("registry_version", [None, "3", "5", 4])
+@pytest.mark.parametrize("registry_version", [None, "3", "4", 5])
 def test_registry_version_is_a_required_strict_protocol_gate(
     registry_version: str | int | None,
 ) -> None:

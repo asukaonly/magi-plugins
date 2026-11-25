@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate registry v4 and immutable package-version history.
+"""Generate registry v5 and immutable package-version history.
 
 Stage every plugin package change before running this command. Generation reads
 one frozen snapshot of the staged Git index, never unstaged package content.
@@ -28,10 +28,20 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from package_archives import (  # noqa: E402
+    DEFAULT_ARCHIVE_URLS,
+    archive_sha256,
+    build_deterministic_plugin_tarball,
+    materialize_package_files,
+    package_archive_url,
+)
 from package_identity import (  # noqa: E402
     PackageIdentityError,
+    package_executable_paths,
+    package_sha256,
     snapshot_git_index,
     tracked_plugin_directories,
+    tracked_plugin_package_files,
     tracked_plugin_package_metadata,
     tracked_repository_file_bytes,
     validate_plugin_worktree,
@@ -373,18 +383,31 @@ def main() -> None:
     entries = []
 
     for child in tracked_plugin_directories(REPO_ROOT, tree_id):
-        publication_metadata = tracked_plugin_package_metadata(
-            REPO_ROOT,
-            child,
-            tree_id=tree_id,
+        package_files = materialize_package_files(
+            tracked_plugin_package_files(
+                REPO_ROOT,
+                child,
+                tree_id=tree_id,
+            )
         )
+        computed_pkg_sha = package_sha256(package_files)
+        executable_paths = package_executable_paths(package_files)
         entry = build_entry(
             child,
             official_ids,
             content_reader=content_reader,
         )
         if entry:
-            entry["package_sha256"] = publication_metadata.package_sha256
+            archive_bytes = build_deterministic_plugin_tarball(
+                entry["plugin_id"],
+                package_files,
+            )
+            entry["package_sha256"] = computed_pkg_sha
+            entry["archive_url"] = package_archive_url(
+                entry["plugin_id"],
+                entry["version"],
+            )
+            entry["archive_sha256"] = archive_sha256(archive_bytes)
             assert_current_version_is_latest(
                 version_history,
                 plugin_id=entry["plugin_id"],
@@ -394,8 +417,8 @@ def main() -> None:
                 version_history,
                 plugin_id=entry["plugin_id"],
                 version=entry["version"],
-                package_sha256=publication_metadata.package_sha256,
-                executable_paths=publication_metadata.executable_paths,
+                package_sha256=computed_pkg_sha,
+                executable_paths=executable_paths,
             )
             entries.append(entry)
             print(f"  + {entry['plugin_id']} v{entry['version']}")
@@ -403,6 +426,7 @@ def main() -> None:
     registry = {
         "registry_version": REGISTRY_VERSION,
         "repo_url": "https://github.com/asukaonly/magi-plugins.git",
+        "archive_urls": list(DEFAULT_ARCHIVE_URLS),
         "plugins": entries,
     }
     validate_registry_index(registry)
