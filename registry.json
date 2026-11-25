@@ -5243,7 +5243,7 @@
       },
       "icon": "asset:assets/icon.svg",
       "icon_data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxyZWN0IHg9IjkiIHk9IjEyIiB3aWR0aD0iNDYiIGhlaWdodD0iNDAiIHJ4PSI3IiBmaWxsPSIjNDU5QjlEIi8+PHJlY3QgeD0iMTQiIHk9IjE3IiB3aWR0aD0iMzYiIGhlaWdodD0iMzAiIHJ4PSIzIiBmaWxsPSIjQzVFQUUxIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIyNiIgcj0iNSIgZmlsbD0iI0U5QjQ1NyIvPjxwYXRoIGQ9Im0xNCAzOSAxMC0xMiAxMiAxNiA4LTkgNiA3djZIMTRaIiBmaWxsPSIjNDc5ODk4Ii8+PHBhdGggZD0iTTUgMjBWNmgxNG0yNiAwaDE0djE0TTUgNDR2MTRoMTRtMjYgMGgxNFY0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzc2MjY3IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4K",
-      "version": "0.7.6",
+      "version": "0.7.7",
       "protocol_version": 2,
       "min_sdk_version": "0.2.1",
       "execution_mode": "trusted_process",
@@ -5621,9 +5621,9 @@
           "en": "Lets magi see what's on your screen"
         }
       },
-      "package_sha256": "1ff3f2c8caab3f7e8da9a83160077dcd892ec8ac5329226359ebc6060f049cf0",
-      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/screenshot_timeline-0.7.6.tar.gz",
-      "archive_sha256": "e2fc1667839434fde4c58648f271839ad5ecaed2921b52d784072948c9d137a2"
+      "package_sha256": "0fd5413397f2c3ce3ecc3b60dab7955684f9d539717381ac3fc7f365dd0bc25d",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/screenshot_timeline-0.7.7.tar.gz",
+      "archive_sha256": "e9cd4fe0c1f378bf897f05a3ba00a54314d8c0280913435b5baab0a016845ce8"
     },
     {
       "plugin_id": "steam-play-history",

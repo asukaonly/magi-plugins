@@ -152,7 +152,9 @@ async def test_resolve_rejects_empty_input(tmp_path: Path) -> None:
 
 
 def test_recall_asset_refs_returns_resolver_pointer() -> None:
-    mod = _load("screenshot_tools")
+    from screenshot_timeline.plugin import ScreenshotTimelinePlugin
+
+    plugin = ScreenshotTimelinePlugin()
     event = {
         "event_id": "01HXYZ",
         "source": "screenshot_timeline",
@@ -171,7 +173,10 @@ def test_recall_asset_refs_returns_resolver_pointer() -> None:
             "activity_snapshot": {"provenance": {"captured_at": 1779944807.5}},
         },
     }
-    refs = mod.build_recall_asset_refs(event)
+    assert plugin.build_recall_artifacts(source_type="chrome_history", events=[event], query="previous capture", query_mode=None) is None
+    result = plugin.build_recall_artifacts(source_type="screenshot_timeline", events=[event], query="previous capture", query_mode=None)
+    assert result is not None
+    refs = result["asset_refs"]
     assert len(refs) == 1
     ref = refs[0]
     assert ref["asset_ref_id"] == "20260528T150647_328216_54AQ"

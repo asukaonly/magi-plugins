@@ -152,6 +152,7 @@ class ScreenshotTimelinePlugin(Plugin):
     def build_recall_artifacts(
         self,
         *,
+        source_type: str,
         events: list[dict[str, Any]],
         query: str,
         query_mode: str | None,
@@ -167,7 +168,7 @@ class ScreenshotTimelinePlugin(Plugin):
         projection logic.
         """
         _ = query, query_mode
-        if not events:
+        if source_type != ScreenshotSource.source_type or not events:
             return None
         asset_refs: list[dict[str, Any]] = []
         for event in events:
