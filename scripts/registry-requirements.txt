@@ -1,4 +1,4 @@
 # Registry generation must use one exact host contract revision.
 pydantic==2.13.4
-magi-plugin-sdk @ git+https://github.com/asukaonly/magi.git@74d56a165365260ec295e1121d0c8025ff33ab37#subdirectory=sdk
+magi-plugin-sdk @ git+https://github.com/asukaonly/magi.git@d008e0c30524d042c8fea5ff37a89806468ac987#subdirectory=sdk
 pytest==8.4.1

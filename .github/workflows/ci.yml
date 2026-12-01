@@ -51,7 +51,7 @@ jobs:
         timeout-minutes: 10
         run: |
           python -m pip install --upgrade pip "setuptools>=83.0.0"
-          python -m pip install ./.paired-host/sdk "./.paired-host/backend[dev]"
+          python -m pip install ./.paired-host/sdk ./.paired-host/chat-storage "./.paired-host/backend[dev]"
       - name: Check native workers and official package registration
         run: >-
           python .paired-host/scripts/plugin_runtime_ci.py

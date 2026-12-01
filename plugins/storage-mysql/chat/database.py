@@ -15,7 +15,7 @@ from .schema import CHAT_TABLES
 from ..errors import PersistenceConflictError
 from magi_plugin_sdk.async_cleanup import finish_cleanup
 from ..database import MysqlDatabase
-from magi_plugin_sdk.storage_chat.statements import ChatSql, render_sql
+from magi_chat_storage.statements import ChatSql, render_sql
 
 
 class MysqlChatRow:

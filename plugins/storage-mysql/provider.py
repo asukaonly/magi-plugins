@@ -20,10 +20,10 @@ from magi_plugin_sdk.storage_dispatch import (
 from magi_plugin_sdk.storage_models.channels import ChannelStorageSnapshot, OutreachIntentConflictError
 from magi_plugin_sdk.storage_models.event_snapshot import EventStorageSnapshot
 from magi_plugin_sdk.storage_transfer import SnapshotTransport
-from magi_plugin_sdk.storage_chat.relational_store import RelationalChatRepository
-from magi_plugin_sdk.storage_chat.remote_host import RemoteChatStorageHost
-from magi_plugin_sdk.storage_chat.isolated_reads import IsolatedChatReads
-from magi_plugin_sdk.storage_chat.snapshots import RelationalChatStateTransfer
+from magi_chat_storage.relational_store import RelationalChatRepository
+from magi_chat_storage.remote_host import RemoteChatStorageHost
+from magi_chat_storage.isolated_reads import IsolatedChatReads
+from magi_chat_storage.snapshots import RelationalChatStateTransfer
 from magi_plugin_sdk.storage_models.chat_snapshot import ChatStorageSnapshot
 from .chat.database import MysqlChatDatabase
 from .chat.read_database import MysqlChatReadDatabase

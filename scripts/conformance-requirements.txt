@@ -1,5 +1,6 @@
 # Public plugin test dependencies only; the Magi backend is deliberately absent.
 -r registry-requirements.txt
+magi-chat-storage @ git+https://github.com/asukaonly/magi.git@d008e0c30524d042c8fea5ff37a89806468ac987#subdirectory=chat-storage
 pytest-asyncio==1.3.0
 python-telegram-bot==22.5
 segno==1.6.6

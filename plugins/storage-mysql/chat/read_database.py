@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError, TimeoutError as PoolTimeo
 
 from ..errors import PersistenceConflictError, PersistenceUnavailableError
 from ..database import MysqlSettings, mysql_connection_options
-from magi_plugin_sdk.storage_chat.statements import ChatSql, render_sql
+from magi_chat_storage.statements import ChatSql, render_sql
 from .database import MysqlChatRow, bind_parameters
 
 
