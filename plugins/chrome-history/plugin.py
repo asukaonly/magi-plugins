@@ -133,10 +133,9 @@ class ChromeHistoryPlugin(Plugin):
                 ],
                 extraction_instructions=(
                     "These events are browser history page titles, NOT user-authored messages.\n"
-                    "Page titles often follow patterns like '{content} - {platform}' or\n"
-                    "'{content} | {platform}'. Treat the platform part (YouTube, 哔哩哔哩,\n"
-                    "GitHub, etc.) as a `software` entity, and the content part as the\n"
-                    "actual subject (media, person, project, topic).\n\n"
+                    "The source identifies the visited site from its hostname as software.\n"
+                    "Use the original page title as evidence for concise named subjects. A title\n"
+                    "separator or a headline alone does not identify a creative work.\n\n"
                     "Predicate guidance for browsing behavior:\n"
                     "- USES: only for tool/platform usage (e.g., user uses GitHub, ChatGPT)\n"
                     "- INTERESTED_IN: when the user repeatedly browses content on a topic\n"
@@ -158,7 +157,7 @@ class ChromeHistoryPlugin(Plugin):
                     "  fandom.com, wiki.gg, wikipedia.org, google.com, and platform hostnames\n"
                     "  are source/platform context, not the canonical content name.\n"
                     "- For Fandom/Wiki-style titles such as '{page} | {work} Wiki | Fandom',\n"
-                    "  extract '{page}' and '{work}' in their original language. Treat Fandom\n"
+                    "  extract named subjects only when grounded in the title. Treat Fandom\n"
                     "  or Wiki as the platform/context, not as part of the content entity name.\n"
                     "- Be SELECTIVE: only extract entities that reveal user interests,\n"
                     "  habits, or tool usage. Not every page title deserves an entity.\n"

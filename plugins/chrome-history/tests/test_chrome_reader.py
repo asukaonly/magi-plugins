@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import sqlite3
 import sys
@@ -125,3 +126,21 @@ def test_read_sweeps_crash_residuals_and_preserves_the_source_database(
     assert source_database.read_bytes() == source_bytes
     assert external_file.read_bytes() == b"must survive"
     assert list(temp_root.iterdir()) == []
+
+
+def test_collected_internal_visit_preserves_title_without_creating_a_web_site(tmp_path: Path) -> None:
+    _build_history_database(tmp_path)
+    title = "(6 封私信) 设置 | Fandom"
+    with sqlite3.connect(tmp_path / "Default" / "History") as db:
+        db.execute("UPDATE urls SET url = ?, title = ? WHERE id = 1", ("chrome://settings/privacy", title))
+
+    reader = _load_plugin_module("chrome_reader").ChromeHistoryReader(temp_root=tmp_path / "copies")
+    visits = reader.read_visits(source_path=str(tmp_path), initial_lookback_hours=None)
+    item = next(visit for visit in visits if visit["visit_id"] == "1")
+    assert item["canonical_url"] == "chrome://settings/privacy"
+    source = _load_plugin_module("source").ChromeHistoryTimelineSource(reader=reader)
+    metadata = asyncio.run(source.extract_metadata(item))
+    assert metadata.entities == metadata.fact_hints == metadata.relation_candidates == []
+    output = asyncio.run(source.build_output(item))
+    assert output.narration.title == title
+    assert title in [block.value for block in output.content_blocks]

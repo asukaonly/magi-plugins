@@ -15,33 +15,6 @@ def _load_normalizers() -> ModuleType:
     return module
 
 
-def test_parse_fandom_title_preserves_chinese_subjects() -> None:
-    normalizers = _load_normalizers()
-
-    hints = normalizers.parse_title_entities(
-        "蠕动的饥饿 | 诡秘之主 Wiki | Fandom",
-        "lordofthemysteries.fandom.com",
-    )
-
-    hint_pairs = {(hint["mention_text"], hint["entity_type"]) for hint in hints}
-    assert ("Fandom", "software") in hint_pairs
-    assert ("蠕动的饥饿", "topic") in hint_pairs
-    assert ("诡秘之主", "media") in hint_pairs
-    assert all("lordofthemysteries" not in hint["canonical_name_hint"] for hint in hints)
-
-
-def test_parse_domain_known_wiki_title_without_platform_suffix() -> None:
-    normalizers = _load_normalizers()
-
-    hints = normalizers.parse_title_entities(
-        "蠕动的饥饿 | 诡秘之主 Wiki",
-        "lordofthemysteries.fandom.com",
-    )
-
-    names = [hint["mention_text"] for hint in hints]
-    assert names == ["Fandom", "蠕动的饥饿", "诡秘之主"]
-
-
 def test_build_fact_hints_uses_l2_graph_hint_contract() -> None:
     normalizers = _load_normalizers()
 

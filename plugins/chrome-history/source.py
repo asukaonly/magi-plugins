@@ -27,7 +27,8 @@ from .normalizers import (
     build_relation_candidates,
     build_source_facets,
     normalize_domain,
-    parse_title_entities,
+    site_domain,
+    site_entity_hints,
 )
 
 logger = logging.getLogger(__name__)
@@ -276,11 +277,9 @@ class ChromeHistoryTimelineSource(Source):
         )
 
     async def extract_metadata(self, item: dict[str, Any]) -> SourceOutputMetadata:
-        domain = str(item.get("domain") or normalize_domain(str(item.get("url") or "")))
-        title = str(item.get("title") or "")
-        entity_hints = parse_title_entities(title, domain)
+        domain = site_domain(item)
         return SourceOutputMetadata(
-            entities=entity_hints,
+            entities=site_entity_hints(domain),
             tags=[tag for tag in ("chrome_history", domain) if tag],
             fact_hints=build_fact_hints(item),
             relation_candidates=build_relation_candidates(item),

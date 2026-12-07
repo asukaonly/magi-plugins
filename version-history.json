@@ -229,6 +229,10 @@
       "package_sha256": "18850efc8062d9ae4e4a0b37b1cf002f3fae01ad72ac90ab3e43373cb207a8d0",
       "executable_paths": []
     },
+    "chrome-history@0.3.7": {
+      "package_sha256": "3078c62d9f683b39e0b743ea30008e3b9857f74d99e5ca70b14bd43f465749a8",
+      "executable_paths": []
+    },
     "claude-code@0.1.0": {
       "package_sha256": "39cdefcfba338b4eeb64a2f50ee25bb80064641891c6d31f3e938d2077c29111",
       "executable_paths": []

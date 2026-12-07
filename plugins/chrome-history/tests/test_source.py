@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 
+import pytest
 from magi_plugin_sdk.sources import SourceSyncContext
 
 
@@ -72,6 +73,58 @@ def test_chrome_history_output_includes_source_facets() -> None:
     assert {"name": "browser.title", "text": "Example docs"} in facets
     assert {"name": "browser.url", "text": "https://example.com/docs"} in facets
     assert {"name": "browser.visit_count", "numeric": 3} in facets
+
+
+@pytest.mark.parametrize(("url", "domain", "site_name", "title"), [
+    ("https://www.GitHub.com:443/repo?q=a#b", "github.com", "GitHub", "(46)  Why this change? - GitHub"),
+    ("https://lotm.fandom.com/wiki/item", "lotm.fandom.com", "Fandom", "蠕动的饥饿 | 诡秘之主 Wiki | Fandom"),
+    ("https://notgithub.com/post", "notgithub.com", "notgithub.com", "A film | GitHub"),
+    ("https://developer.apple.com/news", "developer.apple.com", "developer.apple.com", ""),
+    ("https://例子.测试/path", "xn--fsqu00a.xn--0zwm56d", "xn--fsqu00a.xn--0zwm56d", "欧阳修 - 知乎"),
+])
+def test_visit_emits_only_its_site_entity_and_preserves_the_page_title(
+    url: str, domain: str, site_name: str, title: str,
+) -> None:
+    source = _load_source_class()()
+    item = {"url": url, "domain": "wrong.example", "title": title, "visit_id": "42", "visit_time": 1.0}
+    metadata = asyncio.run(source.extract_metadata(item))
+    assert metadata.entities == [{
+        "mention_text": site_name,
+        "canonical_name_hint": domain,
+        "entity_type": "software",
+        "source_entity_key": f"site:{domain}",
+        "resolved_entity_id": f"site:{domain}",
+    }]
+    if title:
+        assert [hint["object_ref"] for hint in metadata.fact_hints] == [f"site:{domain}"]
+        assert [(edge["object_id"], edge["object_type"]) for edge in metadata.relation_candidates] == [
+            (f"site:{domain}", "software"),
+        ]
+        output = asyncio.run(source.build_output(item))
+        assert output.narration.title == title
+        assert title in [block.value for block in output.content_blocks]
+
+
+@pytest.mark.parametrize("url", [
+    "chrome://settings/privacy", "chrome-extension://abcdef/index.html",
+    "file:///tmp/page.html", "about:blank", "https://bad host.example/path", "https://[broken",
+])
+def test_internal_or_invalid_urls_cannot_supply_a_site_entity(url: str) -> None:
+    source = _load_source_class()()
+    item = {"url": url, "domain": "github.com", "title": "Original title | GitHub"}
+    metadata = asyncio.run(source.extract_metadata(item))
+    assert metadata.entities == []
+    assert metadata.fact_hints == []
+    assert metadata.relation_candidates == []
+
+
+def test_domain_only_metadata_requires_a_clean_hostname() -> None:
+    source = _load_source_class()()
+    for value in ("", "YouTube", "GitHub | Fandom", "example.com/path", "example.com?token=x", "bad..example"):
+        metadata = asyncio.run(source.extract_metadata({"domain": value, "title": "Story - YouTube"}))
+        assert metadata.entities == metadata.fact_hints == metadata.relation_candidates == []
+    metadata = asyncio.run(source.extract_metadata({"domain": "WWW.Example.COM.", "title": "Story - YouTube"}))
+    assert [entity["canonical_name_hint"] for entity in metadata.entities] == ["example.com"]
 
 
 class _RuntimePaths:
