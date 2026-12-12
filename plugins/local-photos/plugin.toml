@@ -10,7 +10,7 @@ id = "local-photos"
 name = "Local Photos"
 name_i18n = { "zh-CN" = "本地照片" }
 icon = "asset:assets/icon.png"
-version = "0.3.11"
+version = "0.3.12"
 description = "Photo capture dates and locations in selected folders"
 description_i18n = { "zh-CN" = "所选照片的拍摄时间和地点" }
 author = "Magi Team"
@@ -35,6 +35,8 @@ member_order = 20
 
 [plugin.default_settings.sources.photo_library_directory]
 enabled = false
+initial_sync_policy = "lookback_days"
+initial_sync_lookback_days = 7
 source_mode = "directory"
 sync_mode = "interval"
 sync_interval_minutes = 60
@@ -107,7 +109,7 @@ cancel_label = "Not now"
 authorize_on_confirm = false
 enabled_key = "sources.photo_library_directory.enabled"
 configured_key = "sources.photo_library_directory.initial_sync_configured"
-fields = [{ "key" = "sources.photo_library_directory.source_paths", "type" = "path", "label" = "Photo Directories", "description" = "Local folders containing photos to scan. Add one or more.", "default" = [], "required" = true, "options" = [], "section" = "activation", "surface" = "timeline", "order" = 10, "placeholder" = "/path/to/photos", "depends_on_values" = [] }]
+fields = [{ "key" = "sources.photo_library_directory.source_paths", "type" = "path", "label" = "Photo Directories", "description" = "Local directories containing photos to scan. Add one or more paths.", "default" = [], "required" = true, "section" = "general", "surface" = "timeline", "order" = 15, "placeholder" = "/path/to/photos" }, { "key" = "sources.photo_library_directory.initial_sync_policy", "type" = "select", "label" = "First sync scope", "description" = "Date limits use capture time. Photos with unknown capture times are skipped unless you choose all history.", "default" = "lookback_days", "required" = false, "options" = [{ "label" = "Recent days", "value" = "lookback_days" }, { "label" = "Only photos taken from now on", "value" = "from_now" }, { "label" = "All available history", "value" = "full" }], "section" = "activation", "surface" = "timeline", "order" = 20 }, { "key" = "sources.photo_library_directory.initial_sync_lookback_days", "type" = "number", "label" = "Recent days", "description" = "Includes today. Only photos in the selected folder or library are eligible.", "default" = 7, "required" = false, "section" = "activation", "surface" = "timeline", "order" = 21, "depends_on_key" = "sources.photo_library_directory.initial_sync_policy", "depends_on_values" = ["lookback_days"], "minimum" = 1.0, "maximum" = 365.0 }]
 first_context = { "max_items_per_sync" = 200, "settings_overrides" = {  } }
 
 [[plugin.settings_fields]]
@@ -202,14 +204,30 @@ order = 0
 
 [[plugin.settings_fields]]
 key = "sources.photo_library_directory.initial_sync_policy"
-type = "input"
-label = "Initial Sync Policy"
-description = ""
-default = ""
+type = "select"
+label = "First sync scope"
+description = "Date limits use capture time. Photos with unknown capture times are skipped unless you choose all history."
+default = "lookback_days"
 required = false
-section = "advanced"
-surface = "extensions"
-order = 0
+options = [{ "label" = "Recent days", "value" = "lookback_days" }, { "label" = "Only photos taken from now on", "value" = "from_now" }, { "label" = "All available history", "value" = "full" }]
+section = "activation"
+surface = "timeline"
+order = 20
+
+[[plugin.settings_fields]]
+key = "sources.photo_library_directory.initial_sync_lookback_days"
+type = "number"
+label = "Recent days"
+description = "Includes today. Only photos in the selected folder or library are eligible."
+default = 7
+required = false
+section = "activation"
+surface = "timeline"
+order = 21
+depends_on_key = "sources.photo_library_directory.initial_sync_policy"
+depends_on_values = ["lookback_days"]
+minimum = 1.0
+maximum = 365.0
 
 [[plugin.settings_fields]]
 key = "sources.photo_library_directory.initial_sync_start_date"

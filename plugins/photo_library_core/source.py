@@ -85,7 +85,7 @@ class PhotoLibraryTimelineSource(Source):
         self.source_mode = source_mode
         self.photos_library_path = photos_library_path
         self.max_items_per_sync = max_items_per_sync
-        self.analysis_features = analysis_features or ["exif"]
+        self.analysis_features = ["exif"] if analysis_features is None else analysis_features
         self.exclude_patterns = exclude_patterns or []
         self._reader = reader or PhotoLibraryReader()
         self._apple_reader = apple_reader or ApplePhotosReader()

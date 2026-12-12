@@ -52,6 +52,12 @@ def test_local_photos_activation_requires_a_folder() -> None:
         if field["key"] == "sources.photo_library_directory.source_paths"
     )
     assert source_paths["required"] is True
+    fields = {field["key"].split(".")[-1]: field for field in flow["fields"]}
+    assert fields["initial_sync_policy"]["default"] == "lookback_days"
+    assert fields["initial_sync_lookback_days"]["default"] == 7
+    assert {option["value"] for option in fields["initial_sync_policy"]["options"]} == {
+        "full", "lookback_days", "from_now",
+    }
 
 
 def test_local_photos_registers_only_its_extraction_profile() -> None:

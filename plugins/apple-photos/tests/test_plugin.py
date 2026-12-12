@@ -40,13 +40,17 @@ def test_apple_photos_registers_only_the_apple_source() -> None:
     assert spec.display_name == "Apple Photos"
 
 
-def test_apple_photos_activation_does_not_request_a_folder() -> None:
+def test_apple_photos_activation_exposes_optional_library_and_time_range() -> None:
     plugin = bind_test_plugin(_load_plugin_module().ApplePhotosPlugin())
     spec = plugin.get_sources()[0][2]
     flow = spec.metadata["activation_flow"]
 
     assert flow["enabled_key"] == "sources.photo_library_apple_photos.enabled"
-    assert flow["fields"] == []
+    fields = {field["key"].split(".")[-1]: field for field in flow["fields"]}
+    assert fields["photos_library_path"]["required"] is False
+    assert fields["photos_library_path"]["default"] == ""
+    assert fields["initial_sync_policy"]["default"] == "lookback_days"
+    assert fields["initial_sync_lookback_days"]["default"] == 7
     assert any(
         field.key == "sources.photo_library_apple_photos.photos_library_path"
         for field in spec.fields

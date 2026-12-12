@@ -39,6 +39,14 @@
       "analysis_features": {
         "label": "Analysis Features",
         "description": "Photo metadata features to extract."
+      },
+      "initial_sync_policy": {
+        "label": "First sync scope",
+        "description": "Date limits use capture time. Photos with unknown capture times are skipped unless you choose all history."
+      },
+      "initial_sync_lookback_days": {
+        "label": "Recent days",
+        "description": "Includes today. Only photos in the selected folder or library are eligible."
       }
     },
     "options": {
@@ -49,6 +57,11 @@
       "analysis_features": {
         "exif": "EXIF Metadata",
         "geocode": "GPS Geocoding"
+      },
+      "initial_sync_policy": {
+        "lookback_days": "Recent days",
+        "from_now": "Only photos taken from now on",
+        "full": "All available history"
       }
     },
     "sections": {
@@ -56,7 +69,7 @@
     },
     "activation": {
       "title": "Enable Apple Photos",
-      "description": "Allow Magi to read metadata from your macOS Photos library.",
+      "description": "Choose a photo source and initial history window. Magi reads capture time, location and camera metadata.",
       "confirm_label": "Enable source",
       "cancel_label": "Not now"
     },

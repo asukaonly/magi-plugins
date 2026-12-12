@@ -25,6 +25,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "sync_mode": "interval",
     "sync_interval_minutes": 60,
     "source_paths": [],
+    "initial_sync_policy": "lookback_days",
+    "initial_sync_lookback_days": 7,
     "exclude_patterns": ["**/thumbnails", "**/.cache", "**/Thumbs.db", "**/@eaDir"],
     "photos_library_path": "",
     "max_items_per_sync": 200,

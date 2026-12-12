@@ -145,6 +145,7 @@ def test_apple_photos_mode_does_not_require_source_paths() -> None:
                     "sources": {
                         "photo_library_apple_photos": {
                             "source_mode": "apple_photos",
+                            "initial_sync_policy": "full",
                             "photos_library_path": "/Photos Library.photoslibrary",
                             "analysis_features": [],
                         }
@@ -188,6 +189,7 @@ def test_apple_photos_place_name_wins_over_geocode(monkeypatch) -> None:
                     "sources": {
                         "photo_library_apple_photos": {
                             "source_mode": "apple_photos",
+                            "initial_sync_policy": "full",
                             "photos_library_path": "/Photos Library.photoslibrary",
                             "analysis_features": ["geocode"],
                         }
@@ -229,6 +231,7 @@ def test_apple_photos_mode_auto_locates_library_when_path_is_unset() -> None:
                     "sources": {
                         "photo_library_apple_photos": {
                             "source_mode": "apple_photos",
+                            "initial_sync_policy": "full",
                             "analysis_features": [],
                         }
                     }
@@ -266,6 +269,7 @@ def test_apple_photos_initial_backfill_pages_by_capture_time() -> None:
                     "sources": {
                         "photo_library_apple_photos": {
                             "source_mode": "apple_photos",
+                            "initial_sync_policy": "full",
                             "photos_library_path": "/Photos Library.photoslibrary",
                             "analysis_features": [],
                         }

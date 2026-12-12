@@ -39,6 +39,14 @@
       "analysis_features": {
         "label": "分析能力",
         "description": "要提取的照片信息。"
+      },
+      "initial_sync_policy": {
+        "label": "首次同步范围",
+        "description": "按拍摄时间筛选。拍摄时间未知的照片仅在选择全部历史时导入。"
+      },
+      "initial_sync_lookback_days": {
+        "label": "最近天数",
+        "description": "包含今天。仅限选定的文件夹或图库。"
       }
     },
     "options": {
@@ -49,6 +57,11 @@
       "analysis_features": {
         "exif": "照片元数据",
         "geocode": "地点识别"
+      },
+      "initial_sync_policy": {
+        "lookback_days": "最近几天",
+        "from_now": "仅从现在起拍摄的照片",
+        "full": "全部可用历史"
       }
     },
     "sections": {
@@ -56,7 +69,7 @@
     },
     "activation": {
       "title": "启用 Apple Photos",
-      "description": "允许 Magi 读取 macOS 照片图库中的照片信息。",
+      "description": "选择照片图库和首次同步范围。Magi 将读取照片的时间、位置和设备信息。",
       "confirm_label": "启用来源",
       "cancel_label": "暂不启用"
     },

@@ -298,6 +298,7 @@ async def test_collect_items_returns_settled_sessions(tmp_path: Path, runtime_pa
                 "photo_library_directory": {
                     "source_paths": [str(photos_dir)],
                     "analysis_features": [],
+                    "initial_sync_policy": "full",
                 }
             }
         },
@@ -381,6 +382,7 @@ async def test_collect_items_uses_cursor_for_incremental_sync(
                 "photo_library_directory": {
                     "source_paths": [str(photos_dir)],
                     "analysis_features": [],
+                    "initial_sync_policy": "full",
                 }
             }
         },
@@ -464,6 +466,7 @@ async def test_collect_items_multi_path_keeps_distinct_sessions(
                 "photo_library_directory": {
                     "source_paths": [str(dir_a), str(dir_b)],
                     "analysis_features": [],
+                    "initial_sync_policy": "full",
                 }
             }
         },
@@ -511,6 +514,7 @@ async def test_collect_items_exclude_patterns_passed_to_reader(
                     "source_paths": [str(photos)],
                     "exclude_patterns": ["thumbnails", ".cache"],
                     "analysis_features": [],
+                    "initial_sync_policy": "full",
                 }
             }
         },
@@ -553,7 +557,7 @@ async def test_equal_mtime_pagination_keeps_every_asset_once(
     })
 
     source = _source()
-    context = _scan_context(runtime_paths, directory)
+    context = _scan_context(runtime_paths, directory, initial_sync_policy="full")
     first = await source.collect_items(context)
     assert len(first.changes) == 200 and not first.complete
     assert str(directory) not in first.next_cursor
@@ -634,3 +638,33 @@ async def test_scan_error_or_removed_source_does_not_return_success(tmp_path, ru
     ctx.plugin_settings["sources"][ctx.source_type]["source_paths"] = []
     with pytest.raises(ValueError, match="Select photo directories"):
         await source.collect_items(ctx)
+
+
+@pytest.mark.asyncio
+async def test_first_sync_limits_every_selected_folder_and_keeps_new_only_baseline(tmp_path, runtime_paths):
+    from datetime import date, datetime, timedelta
+
+    start = datetime.combine(date.today() - timedelta(days=6), datetime.min.time()).timestamp()
+    now = time.time()
+    items = [
+        _raw_photo(
+            str(tmp_path / f"{index}.jpg"), asset_local_id=str(index),
+            capture_timestamp=timestamp, modified_at=now - 60, capture_time_source=origin,
+        ) for index, (timestamp, origin) in enumerate([
+            (start - 1, "exif"), (start, "exif"), (now - 60, "exif"), (now - 60, "modified"),
+        ])
+    ]
+    source = _source(reader=_FakeReader(items))
+    default = await source.collect_items(_scan_context(runtime_paths, tmp_path))
+    assert [change.occurred_at for change in sorted(default.changes, key=lambda change: change.occurred_at)] == [start, now - 60]
+    assert default.coverage.scope.start == start
+
+    new_only = _scan_context(runtime_paths, tmp_path, initial_sync_policy="from_now")
+    first = await source.collect_items(new_only)
+    assert not first.changes and first.next_cursor
+    new_only.last_cursor = first.next_cursor
+    second = await source.collect_items(new_only)
+    assert first.coverage.scope.start == second.coverage.scope.start
+
+    full = await source.collect_items(_scan_context(runtime_paths, tmp_path, initial_sync_policy="full"))
+    assert len(full.changes) == 4
