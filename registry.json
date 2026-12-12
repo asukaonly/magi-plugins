@@ -2564,7 +2564,7 @@
       },
       "icon": "asset:assets/icon.svg",
       "icon_data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRpdGxlPkdpdDwvdGl0bGU+PHBhdGggZmlsbD0iI0YwM0MyRSIgZD0iTTEzLjA5IDIzLjU0OWExLjU0IDEuNTQgMCAwIDEtMi4xOCAwTC40NTEgMTMuMDg5YTEuNTQgMS41NCAwIDAgMSAwLTIuMTc5bDcuMTkxLTcuMTkgMi43MzMgMi43MzNhMS44NSAxLjg1IDAgMCAwIC45NjQgMi4zMjZ2Ni42NmExLjg0OSAxLjg0OSAwIDEgMCAxLjU0IDBWOC45NTdsMi41MDggMi41MDhhMS44NSAxLjg1IDAgMSAwIDEuMDktMS4wOWwtMi42MzQtMi42MzRhMS44NSAxLjg1IDAgMCAwLTIuMzc4LTIuMzc3TDguNzMgMi42MyAxMC45MS40NTFhMS41NCAxLjU0IDAgMCAxIDIuMTc5IDBsMTAuNDU5IDEwLjQ2YTEuNTQgMS41NCAwIDAgMSAwIDIuMTc5eiIvPjwvc3ZnPgo=",
-      "version": "0.3.7",
+      "version": "0.3.8",
       "protocol_version": 2,
       "min_sdk_version": "0.2.0",
       "execution_mode": "trusted_process",
@@ -2904,9 +2904,9 @@
           }
         ]
       },
-      "package_sha256": "01acf8ee7775181fbf9c1f0585cffed9e6d4ed3f056a6ae50a37844730b32147",
-      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/git-activity-0.3.7.tar.gz",
-      "archive_sha256": "17cee974e027814214d752ea85d30c03219a29814476e0ebe81b433d94d92449"
+      "package_sha256": "d2ed178dacd69f72a0ac3795ebc8a57cffd9c38fb6d037de034e6dfa015d599c",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/git-activity-0.3.8.tar.gz",
+      "archive_sha256": "a3b486916d70270c5c500eb54fa7259a8f4a6f342cf0d4e51702ae369a2344d1"
     },
     {
       "plugin_id": "github-activity",

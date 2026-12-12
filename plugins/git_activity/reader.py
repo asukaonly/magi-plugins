@@ -1,11 +1,11 @@
 """Git reflog reader."""
 from __future__ import annotations
 
-import os
+import hashlib
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Generator, Optional
+from typing import Optional
 
 from .types import GitActivity
 
@@ -64,66 +64,50 @@ class GitReflogReader:
         """
         return self.reflog_path.exists() and self.reflog_path.is_file()
 
+    @staticmethod
+    def anchor(activity: GitActivity) -> str:
+        return hashlib.sha256(activity.raw_line.encode()).hexdigest()
+
     def read_activities(
         self,
         start_timestamp: Optional[float] = None,
         limit: int = 200,
+        *,
+        end_timestamp: Optional[float] = None,
+        after: str = "",
     ) -> list[GitActivity]:
-        """Read activities from the reflog.
-
-        Args:
-            start_timestamp: Only read activities after this timestamp. If None, read all.
-            limit: Maximum number of activities to read.
-
-        Returns:
-            List of GitActivity objects.
-        """
+        """Resume after an exact reflog line, preserving equal-second actions."""
         if not self.is_available():
-            return []
-
-        activities = list(self._parse_reflog(start_timestamp, limit))
-        return activities
-
-    def _parse_reflog(
-        self,
-        start_timestamp: Optional[float],
-        limit: int,
-    ) -> Generator[GitActivity, None, None]:
-        """Parse the reflog file and yield activities.
-
-        Args:
-            start_timestamp: Only yield activities after this timestamp.
-            limit: Maximum number of activities to yield.
-
-        Yields:
-            GitActivity objects.
-        """
-        try:
-            with open(self.reflog_path, "r", encoding="utf-8", errors="replace") as f:
-                count = 0
-
-                for line in f:
-                    line = line.rstrip("\n")
-                    if not line:
-                        continue
-
-                    activity = self._parse_line(line)
-                    if activity is None:
-                        continue
-
-                    # Filter by timestamp if specified
-                    if start_timestamp is not None:
-                        if activity.timestamp.timestamp() < start_timestamp:
-                            continue
-
-                    yield activity
-
-                    count += 1
-                    if count >= limit:
-                        break
-
-        except Exception:
-            pass
+            raise FileNotFoundError("Git history unavailable")
+        if not self.reflog_path.resolve().is_relative_to(self.repo_path):
+            raise PermissionError("Git history is outside the selected repository")
+        # A pruned log may no longer contain the marker. Reconcile the permitted
+        # range in that case. Unchanged actions retain the same object and version.
+        found = not after
+        results: list[GitActivity] = []
+        with self.reflog_path.open(encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                raw = line.rstrip("\n")
+                if not raw:
+                    continue
+                if not found and hashlib.sha256(raw.encode()).hexdigest() == after:
+                    found = True
+                    results.clear()
+                    continue
+                if not found and len(results) >= limit:
+                    continue
+                activity = self._parse_line(raw)
+                if activity is None:
+                    raise ValueError("Unable to decode a Git reflog record")
+                timestamp = activity.timestamp.timestamp()
+                if start_timestamp is not None and timestamp < start_timestamp:
+                    continue
+                if end_timestamp is not None and timestamp >= end_timestamp:
+                    continue
+                results.append(activity)
+                if found and len(results) >= limit:
+                    break
+        return results
 
     def _parse_line(self, line: str) -> Optional[GitActivity]:
         """Parse a single reflog line.

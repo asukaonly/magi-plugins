@@ -280,6 +280,7 @@ class GitActivityPlugin(Plugin):
                     ],
                     metadata={
                         "source_type": "git_activity",
+                        "backfill_scopes": ["last_7_days", "last_30_days", "custom", "full"],
                         "remote_collection": collection_capability(),
                         "default_settings": {
                             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default

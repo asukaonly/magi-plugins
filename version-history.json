@@ -433,6 +433,10 @@
       "package_sha256": "01acf8ee7775181fbf9c1f0585cffed9e6d4ed3f056a6ae50a37844730b32147",
       "executable_paths": []
     },
+    "git-activity@0.3.8": {
+      "package_sha256": "d2ed178dacd69f72a0ac3795ebc8a57cffd9c38fb6d037de034e6dfa015d599c",
+      "executable_paths": []
+    },
     "github-activity@0.1.1": {
       "package_sha256": "e7a3e64ee2129962ddfea5f227819916eec6b3116dfbcae333a78719d948f6c2",
       "executable_paths": []

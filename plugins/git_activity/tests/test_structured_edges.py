@@ -31,7 +31,7 @@ def test_structured_only_flag_is_set() -> None:
 
 def test_extract_metadata_emits_committed_edge() -> None:
     source = _load_source().GitActivitySource(repos=[])
-    meta = asyncio.run(source.extract_metadata({"repo_path": "/home/u/code/magi"}))
+    meta = asyncio.run(source.extract_metadata({"repo_path": "/home/u/code/magi", "operation_counts": {"commit": 1}}))
     assert meta.entities == [
         {"mention_text": "magi", "entity_type": "software", "canonical_name_hint": "magi"}
     ]
