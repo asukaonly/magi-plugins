@@ -104,17 +104,6 @@ class PhotoLibraryTimelineSource(Source):
             await asyncio.to_thread(FileIndexCache(cache_dir).clear_user_content)
 
     # ------------------------------------------------------------------
-    # Identity & dedup
-    # ------------------------------------------------------------------
-
-    def source_item_version_fingerprint(self, item: dict[str, Any]) -> str:
-        # Recopying a file with a different mtime is not a new capture.
-        return super().source_item_version_fingerprint({
-            key: value for key, value in item.items() if key != "max_modified_at"
-        })
-
-
-    # ------------------------------------------------------------------
     # L2 batching
     # ------------------------------------------------------------------
 
@@ -247,6 +236,9 @@ class PhotoLibraryTimelineSource(Source):
                 [photo], now_ts=max(now_ts, timestamp), settle_window_seconds=0,
             )
             item = sessions[0]
+            # File timestamps only drive scan progress. A metadata-preserving
+            # copy must reproduce the exact payload of its existing revision.
+            item.pop("max_modified_at")
             item.update({
                 "asset_local_id": photo["asset_local_id"],
                 "capture_time_source": photo.get("capture_time_source", "unknown"),

@@ -388,7 +388,7 @@ async def test_collect_items_uses_cursor_for_incremental_sync(
     result = await source.collect_items(ctx)
 
     assert len(result.changes) == 1
-    assert result.changes[0].payload["max_modified_at"] == 2000.0
+    assert result.changes[0].payload["first_capture_ts"] == 2000.0
     assert result.stats["photos_seen"] == 1
     assert json.loads(result.next_cursor)["modified_since"] == 2000.0
 
@@ -586,6 +586,7 @@ async def test_capture_bounds_exclude_missing_exif_and_outside_directory(
         "start": "2024:02:01 00:00:00",
         "end": "2024:02:02 00:00:00",
         "unknown": "",
+        "modified_only": "",
     }
     for key in timestamps:
         path = directory / f"{key}.jpg"
@@ -600,7 +601,11 @@ async def test_capture_bounds_exclude_missing_exif_and_outside_directory(
 
     def extract(path: Path):
         assert path.resolve().parent == directory
-        return {"datetime_original": timestamps[path.stem], "latitude": 31, "longitude": 121}
+        return {
+            "datetime_original": timestamps[path.stem],
+            "datetime": "2024:02:01 11:00:00" if path.stem == "modified_only" else "",
+            "latitude": 31, "longitude": 121,
+        }
 
     monkeypatch.setattr("photo_library_core.reader.extract_exif", extract)
     context = _scan_context(
@@ -611,6 +616,13 @@ async def test_capture_bounds_exclude_missing_exif_and_outside_directory(
     assert [change.occurred_at for change in batch.changes] == [start]
     assert batch.changes[0].payload["member_paths"] == [str(directory / "start.jpg")]
     assert batch.coverage.scope.start == start and batch.coverage.scope.end == end
+    # Touching an unchanged photo must not reuse the same version for
+    # different raw bytes. The host checks the entire SourceChange digest.
+    os.utime(directory / "start.jpg", (start + 200, start + 200))
+    context.last_cursor = batch.next_cursor
+    replay = await _source().collect_items(context)
+    assert replay.changes == batch.changes
+    assert replay.next_cursor != batch.next_cursor
 
 
 @pytest.mark.asyncio

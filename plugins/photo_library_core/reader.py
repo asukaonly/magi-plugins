@@ -747,7 +747,8 @@ class PhotoLibraryReader:
                     exif = {}
 
                 capture_ts = _parse_exif_datetime(
-                    exif.get("datetime_original") or exif.get("datetime") or "",
+                    # IFD0 DateTime describes edits, not the original capture.
+                    exif.get("datetime_original") or "",
                     exif.get("offset_time_original", ""),
                 )
                 item: dict[str, Any] = {
