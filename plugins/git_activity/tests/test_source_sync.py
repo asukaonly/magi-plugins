@@ -109,6 +109,10 @@ def test_equal_time_actions_do_not_repeat_or_claim_checkout_is_commit(tmp_path):
     first = collect(**selection)
     second = collect(first.next_cursor, **selection)
     assert first.changes[0].object_id != second.changes[0].object_id
+    outputs = [asyncio.run(source.build_output(batch.changes[0].payload)) for batch in (first, second)]
+    assert outputs[0].provenance["timeline_group"] == outputs[1].provenance["timeline_group"]
+    assert outputs[0].provenance["timeline_group"]["gap_seconds"] > 0
+    assert outputs[0].source_item_id == first.changes[0].object_id
     assert not asyncio.run(source.extract_metadata(first.changes[0].payload)).fact_hints
     assert asyncio.run(source.extract_metadata(second.changes[0].payload)).fact_hints[0]["predicate"] == "COMMITTED"
     assert not collect(second.next_cursor, **selection).changes

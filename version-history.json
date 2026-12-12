@@ -249,6 +249,10 @@
       "package_sha256": "eccbcdcee829377cc4ae7622b0b2866045bcd106e29c398e20656bee278dc1bd",
       "executable_paths": []
     },
+    "chrome-history@0.3.9": {
+      "package_sha256": "1bec306fcad595dac97e8da802f9262a8654830bce6483e522dd6fe787c69bf7",
+      "executable_paths": []
+    },
     "claude-code@0.1.0": {
       "package_sha256": "39cdefcfba338b4eeb64a2f50ee25bb80064641891c6d31f3e938d2077c29111",
       "executable_paths": []
@@ -439,6 +443,10 @@
     },
     "git-activity@0.3.8": {
       "package_sha256": "d2ed178dacd69f72a0ac3795ebc8a57cffd9c38fb6d037de034e6dfa015d599c",
+      "executable_paths": []
+    },
+    "git-activity@0.3.9": {
+      "package_sha256": "effb2695c94d8f1bd444c7644efbb151a113e1469ba22a8ff4e162f425f0202e",
       "executable_paths": []
     },
     "github-activity@0.1.1": {

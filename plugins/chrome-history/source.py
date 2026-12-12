@@ -106,9 +106,10 @@ class ChromeHistoryTimelineSource(Source):
         )
         profile = str(source_settings.get("profile") or self.profile or "Default")
         merge_window_minutes = max(
-            1,
+            0,
             int(source_settings.get("merge_window_minutes", self.merge_window_minutes)),
         )
+        self.merge_window_minutes = merge_window_minutes
         initial_sync_policy = str(source_settings.get("initial_sync_policy") or "lookback_days")
         initial_sync_lookback_days = max(
             1, int(source_settings.get("initial_sync_lookback_days", 7))
@@ -259,7 +260,10 @@ class ChromeHistoryTimelineSource(Source):
                 "first_visit_id": str(item.get("first_visit_id") or item.get("visit_id") or ""),
                 "last_visit_id": str(item.get("last_visit_id") or item.get("visit_id") or ""),
                 "merged_visit_count": merged_visit_count,
-                "burst_merge_key": item.get("burst_merge_key"),
+                "timeline_group": {
+                    "key": item.get("burst_merge_key") or "",
+                    "gap_seconds": self.merge_window_minutes * 60,
+                },
                 "merge_window_minutes": self.merge_window_minutes,
                 "burst_start_time": float(
                     item.get("burst_start_time") or item.get("visit_time") or 0.0

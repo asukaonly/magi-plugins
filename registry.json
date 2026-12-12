@@ -913,7 +913,7 @@
       },
       "icon": "asset:assets/icon.svg",
       "icon_data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRpdGxlPkdvb2dsZSBDaHJvbWU8L3RpdGxlPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjEwIiBmaWxsPSIjZmZmIi8+PHBhdGggZmlsbD0iI0VBNDMzNSIgZD0iTTEyIDJhMTAgMTAgMCAwIDEgOC42NiA1SDEyYTUgNSAwIDAgMC00LjMzIDIuNUw1LjE3IDUuMTdBOS45NiA5Ljk2IDAgMCAxIDEyIDJaIi8+PHBhdGggZmlsbD0iI0ZCQkMwNCIgZD0iTTIwLjY2IDdBMTAgMTAgMCAwIDEgMTIgMjJsNC4zMy03LjVBNSA1IDAgMCAwIDEyIDdoOC42NloiLz48cGF0aCBmaWxsPSIjMzRBODUzIiBkPSJNMTIgMjJBMTAgMTAgMCAwIDEgNS4xNyA1LjE3bDQuMzMgNy41QTUgNSAwIDAgMCAxNi4zMyAxNC41TDEyIDIyWiIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjUuMTUiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzLjg1IiBmaWxsPSIjNDI4NUY0Ii8+PC9zdmc+Cg==",
-      "version": "0.3.8",
+      "version": "0.3.9",
       "protocol_version": 2,
       "min_sdk_version": "0.2.0",
       "execution_mode": "trusted_process",
@@ -1302,9 +1302,9 @@
           }
         ]
       },
-      "package_sha256": "eccbcdcee829377cc4ae7622b0b2866045bcd106e29c398e20656bee278dc1bd",
-      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/chrome-history-0.3.8.tar.gz",
-      "archive_sha256": "907121285fc2d299d6d4cc27a492bc41511f8262760d26ab332cdad026e754f0"
+      "package_sha256": "1bec306fcad595dac97e8da802f9262a8654830bce6483e522dd6fe787c69bf7",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/chrome-history-0.3.9.tar.gz",
+      "archive_sha256": "e90126a6ec4d8a5b88fe5a3d41c13e5daeb5e5f8eaa58adcc28f52bfb232132d"
     },
     {
       "plugin_id": "claude-code",
@@ -2553,7 +2553,7 @@
       },
       "icon": "asset:assets/icon.svg",
       "icon_data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRpdGxlPkdpdDwvdGl0bGU+PHBhdGggZmlsbD0iI0YwM0MyRSIgZD0iTTEzLjA5IDIzLjU0OWExLjU0IDEuNTQgMCAwIDEtMi4xOCAwTC40NTEgMTMuMDg5YTEuNTQgMS41NCAwIDAgMSAwLTIuMTc5bDcuMTkxLTcuMTkgMi43MzMgMi43MzNhMS44NSAxLjg1IDAgMCAwIC45NjQgMi4zMjZ2Ni42NmExLjg0OSAxLjg0OSAwIDEgMCAxLjU0IDBWOC45NTdsMi41MDggMi41MDhhMS44NSAxLjg1IDAgMSAwIDEuMDktMS4wOWwtMi42MzQtMi42MzRhMS44NSAxLjg1IDAgMCAwLTIuMzc4LTIuMzc3TDguNzMgMi42MyAxMC45MS40NTFhMS41NCAxLjU0IDAgMCAxIDIuMTc5IDBsMTAuNDU5IDEwLjQ2YTEuNTQgMS41NCAwIDAgMSAwIDIuMTc5eiIvPjwvc3ZnPgo=",
-      "version": "0.3.8",
+      "version": "0.3.9",
       "protocol_version": 2,
       "min_sdk_version": "0.2.0",
       "execution_mode": "trusted_process",
@@ -2893,9 +2893,9 @@
           }
         ]
       },
-      "package_sha256": "d2ed178dacd69f72a0ac3795ebc8a57cffd9c38fb6d037de034e6dfa015d599c",
-      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/git-activity-0.3.8.tar.gz",
-      "archive_sha256": "a3b486916d70270c5c500eb54fa7259a8f4a6f342cf0d4e51702ae369a2344d1"
+      "package_sha256": "effb2695c94d8f1bd444c7644efbb151a113e1469ba22a8ff4e162f425f0202e",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/git-activity-0.3.9.tar.gz",
+      "archive_sha256": "1abc1e3182415d952dca14863204783a5885c6c8df23c56408e385c0e4c55ed3"
     },
     {
       "plugin_id": "github-activity",

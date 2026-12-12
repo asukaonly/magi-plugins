@@ -142,6 +142,9 @@ def test_collected_internal_visit_preserves_title_without_creating_a_web_site(tm
     metadata = asyncio.run(source.extract_metadata(item))
     assert metadata.entities == metadata.fact_hints == metadata.relation_candidates == []
     output = asyncio.run(source.build_output(item))
+    assert output.provenance["timeline_group"] == {
+        "key": item["burst_merge_key"], "gap_seconds": 1800,
+    }
     assert output.narration.title == title
     assert title in [block.value for block in output.content_blocks]
 

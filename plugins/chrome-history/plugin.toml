@@ -10,7 +10,7 @@ id = "chrome-history"
 name = "Chrome"
 name_i18n = { "zh-CN" = "Chrome" }
 icon = "asset:assets/icon.svg"
-version = "0.3.8"
+version = "0.3.9"
 description = "Pages you've visited"
 description_i18n = { "zh-CN" = "你浏览过的网页" }
 author = "Magi Team"

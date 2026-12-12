@@ -234,7 +234,7 @@ class GitActivitySource(Source):
         if policy == "from_now":
             start = max(float(progress.get("started_at") or now), float(start or 0))
 
-        self._gap_minutes = max(1, int(source_settings.get("session_window_minutes", DEFAULT_SESSION_WINDOW_SECONDS // 60)))
+        self._gap_minutes = max(0, int(source_settings.get("session_window_minutes", DEFAULT_SESSION_WINDOW_SECONDS // 60)))
         max_messages = max(0, int(source_settings.get("max_messages_per_session", DEFAULT_MAX_MESSAGES_PER_SESSION)))
         msg_filter = self._get_filter(source_settings)
         # Emit session-shaped observations with one stable reflog action each.
@@ -384,8 +384,10 @@ class GitActivitySource(Source):
             provenance={
                 "source_id": self.source_id,
                 **provenance,
-                "session_gap_minutes": self._gap_minutes,
-                "repo_path_hash": self._repo_hash(repo_path),
+                "timeline_group": {
+                    "key": self._repo_hash(repo_path),
+                    "gap_seconds": self._gap_minutes * 60,
+                },
             },
             domain_payload={"retention_mode": self.retention_mode},
         )
