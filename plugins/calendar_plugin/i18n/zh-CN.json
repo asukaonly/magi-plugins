@@ -17,11 +17,11 @@
       },
       "lookback_days": {
         "label": "回溯天数",
-        "description": "首次同步时回溯多少天的历史日历。"
+        "description": "每次常规同步都会检查最近这些天的日程，包含今天。"
       },
       "recurring_expansion_days": {
-        "label": "未来重复日程天数",
-        "description": "对按周或按月重复的日程，向未来预先展开多少天，避免未来一段时间的重复事件漏掉。"
+        "label": "未来日程天数",
+        "description": "包括普通日程与重复日程。填 0 时不读取未来开始的日程。"
       }
     },
     "options": {

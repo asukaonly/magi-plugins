@@ -17,11 +17,11 @@
       },
       "lookback_days": {
         "label": "Lookback Days",
-        "description": "How many past days to include on first sync."
+        "description": "Each regular sync checks this many days including today."
       },
       "recurring_expansion_days": {
-        "label": "Future Recurring Event Window",
-        "description": "How many future days of recurring events should be prefetched so upcoming repeating events are not missed."
+        "label": "Future events (days)",
+        "description": "Include scheduled and recurring events this many days ahead. Use 0 to exclude future events."
       }
     },
     "options": {

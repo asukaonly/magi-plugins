@@ -10,7 +10,7 @@ id = "calendar"
 name = "Calendar"
 name_i18n = { "zh-CN" = "日历" }
 icon = "asset:assets/icon.png"
-version = "0.3.8"
+version = "0.3.9"
 description = "Your events and reminders"
 description_i18n = { "zh-CN" = "你的日程和提醒" }
 author = "Magi Team"
@@ -91,7 +91,7 @@ cancel_label = "Not now"
 authorize_on_confirm = true
 enabled_key = "sources.calendar.enabled"
 configured_key = "sources.calendar.authorization_configured"
-fields = []
+fields = [{ "key" = "sources.calendar.lookback_days", "type" = "number", "label" = "Lookback Days", "description" = "Each regular sync checks this many days including today.", "default" = 30, "required" = false, "section" = "advanced_settings", "surface" = "timeline", "order" = 40, "minimum" = 1.0, "maximum" = 365.0 }, { "key" = "sources.calendar.recurring_expansion_days", "type" = "number", "label" = "Future events (days)", "description" = "Include scheduled and recurring events this many days ahead. Use 0 to exclude future events.", "default" = 30, "required" = false, "section" = "advanced_settings", "surface" = "timeline", "order" = 50, "minimum" = 0.0, "maximum" = 365.0 }]
 first_context = { "max_items_per_sync" = 200, "settings_overrides" = {  } }
 
 [[plugin.settings_fields]]
@@ -131,7 +131,7 @@ order = 10
 key = "sources.calendar.lookback_days"
 type = "number"
 label = "Lookback Days"
-description = "How many days of history to sync on initial setup."
+description = "Each regular sync checks this many days including today."
 default = 30
 required = false
 section = "advanced_settings"
@@ -143,14 +143,14 @@ maximum = 365.0
 [[plugin.settings_fields]]
 key = "sources.calendar.recurring_expansion_days"
 type = "number"
-label = "Future Recurring Event Window"
-description = "How many future days of recurring events should be prefetched into the timeline."
+label = "Future events (days)"
+description = "Include scheduled and recurring events this many days ahead. Use 0 to exclude future events."
 default = 30
 required = false
 section = "advanced_settings"
 surface = "timeline"
 order = 50
-minimum = 1.0
+minimum = 0.0
 maximum = 365.0
 
 [[plugin.settings_fields]]

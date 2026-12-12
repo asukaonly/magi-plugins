@@ -55,3 +55,22 @@ def test_selection_and_access_fail_closed() -> None:
     with pytest.raises(PermissionError):
         collect(source, "100", selected_calendar_ids=["a"])
     reader.read_events.assert_not_called()
+
+
+def test_activation_exposes_both_windows_and_zero_excludes_future_events():
+    from sdk_test_support import bind_test_plugin, load_plugin
+
+    plugin = bind_test_plugin(load_plugin(Path(__file__).parents[1] / "plugin.toml"))
+    fields = {field.key.rsplit(".", 1)[-1]: field for field in plugin.manifest.activation_flow.fields}
+    assert set(fields) == {"lookback_days", "recurring_expansion_days"}
+    assert fields["recurring_expansion_days"].minimum == 0
+    reader = Mock()
+    reader.get_authorization_status.return_value = "authorized"
+    reader.read_events.return_value = [event(-1), event(1)]
+    batch = collect(CalendarTimelineSource(reader=reader), selected_calendar_ids=["a"],
+                    lookback_days=2, recurring_expansion_days=0)
+    start, end, ids = reader.read_events.call_args.args
+    assert start.date() == datetime.now().date() - timedelta(days=1)
+    assert end <= datetime.now()
+    assert ids == ["a"]
+    assert len(batch.changes) == 1 and batch.changes[0].occurred_at < end.timestamp()
