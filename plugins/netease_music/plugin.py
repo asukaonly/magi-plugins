@@ -282,6 +282,7 @@ class NeteaseMusicPlugin(Plugin):
                     ],
                     metadata={
                         "source_type": "netease_music",
+                        "external_enrichment": "lastfm_https",
                         "backfill_scopes": ["last_7_days", "last_30_days", "custom", "full"],
                         "default_settings": {
                             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default

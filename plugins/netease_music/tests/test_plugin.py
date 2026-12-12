@@ -32,3 +32,14 @@ def test_netease_profile_declares_derived_music_rule() -> None:
     assert liked.trait_family == "preference_profile"
     assert liked.signal_preset == "deliberate_choice"
     assert liked.durable_permitted is True
+
+
+def test_netease_spec_declares_optional_enrichment_but_default_is_off(monkeypatch) -> None:
+    from sdk_test_support import bind_test_plugin
+
+    plugin = bind_test_plugin(NeteaseMusicPlugin())
+    monkeypatch.setattr(sys, "platform", "darwin")
+    _, source, spec = plugin.get_sources()[0]
+    assert source.tag_strategy == "off"
+    assert spec.metadata["external_enrichment"] == "lastfm_https"
+    assert spec.metadata["backfill_scopes"] == ["last_7_days", "last_30_days", "custom", "full"]
