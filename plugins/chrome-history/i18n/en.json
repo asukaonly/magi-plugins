@@ -33,7 +33,7 @@
       },
       "merge_window_minutes": {
         "label": "Merge Window (minutes)",
-        "description": "Visits to the same page within this window are merged into one timeline item."
+        "description": "Suggested grouping window for the same page. Each authorized visit is saved individually."
       },
       "lookback_hours": {
         "label": "Lookback Hours",

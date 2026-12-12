@@ -33,7 +33,7 @@
       },
       "merge_window_minutes": {
         "label": "合并窗口（分钟）",
-        "description": "同一页面在该时间窗口内的多次访问会合并成一条时间线事件。"
+        "description": "同一页面的建议分组间隔。每次获准访问仍单独保存。"
       },
       "lookback_hours": {
         "label": "回溯小时数",

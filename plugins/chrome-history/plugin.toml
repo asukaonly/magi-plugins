@@ -10,7 +10,7 @@ id = "chrome-history"
 name = "Chrome"
 name_i18n = { "zh-CN" = "Chrome" }
 icon = "asset:assets/icon.svg"
-version = "0.3.7"
+version = "0.3.8"
 description = "Pages you've visited"
 description_i18n = { "zh-CN" = "你浏览过的网页" }
 author = "Magi Team"
@@ -222,7 +222,7 @@ order = 60
 key = "sources.chrome_history.merge_window_minutes"
 type = "number"
 label = "Merge Window (minutes)"
-description = "Raw visits to the same page within this window are merged into one timeline item, even when other pages appear between them."
+description = "Suggested grouping window for the same page. Each authorized visit is saved individually."
 default = 30
 required = false
 section = "advanced_settings"

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch
+from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch, SourceCoverage, SourceCoverageScope
 
-import logging
+import hashlib
 import re
 import time
 from datetime import date, datetime, time as datetime_time, timedelta
@@ -31,7 +31,6 @@ from .normalizers import (
     site_entity_hints,
 )
 
-logger = logging.getLogger(__name__)
 
 
 class ChromeHistoryTimelineSource(Source):
@@ -66,7 +65,10 @@ class ChromeHistoryTimelineSource(Source):
         self._reader = reader or ChromeHistoryReader()
 
     def source_item_identity(self, item: dict[str, Any]) -> str:
-        return str(item.get("source_item_id") or item.get("visit_id") or "")
+        # Display metadata may change without a new visit.
+        return super().source_item_version_fingerprint({
+            key: item.get(key) for key in ("profile_key", "profile", "visit_id", "visit_time")
+        })
 
 
     def l2_batch_policy(self, output: SourceOutput) -> L2BatchPolicy | None:
@@ -111,36 +113,31 @@ class ChromeHistoryTimelineSource(Source):
         initial_sync_lookback_days = max(
             1, int(source_settings.get("initial_sync_lookback_days", 7))
         )
-        initial_lookback_hours: int | None = max(1, initial_sync_lookback_days) * 24
-        initial_start_time: float | None = None
-        initial_end_time: float | None = None
-        if initial_sync_policy == "custom_range":
+        initial_start_time = initial_end_time = None
+        if "initial_sync_start_ts" in source_settings:
+            initial_start_time = float(source_settings["initial_sync_start_ts"])
+        if "initial_sync_end_ts" in source_settings:
+            initial_end_time = float(source_settings["initial_sync_end_ts"])
+        if initial_sync_policy == "custom_range" and (initial_start_time is None or initial_end_time is None):
             initial_start_time, initial_end_time = _custom_range_bounds(source_settings)
-            initial_lookback_hours = None
-        if context.last_cursor is None:
-            if initial_sync_policy == "full":
-                initial_lookback_hours = None
-            elif initial_sync_policy == "from_now":
-                latest_visit_id = self._reader.get_latest_visit_id(
-                    source_path=source_path, profile=profile
-                )
-                return SourceChangeBatch(
-                    changes=[],
-                    next_cursor=str(latest_visit_id) if latest_visit_id > 0 else None,
-                    watermark_ts=context.last_success_at or time.time(),
-                    stats={
-                        "count": 0,
-                        "profile": profile,
-                        "raw_count": 0,
-                        "initial_sync_policy": initial_sync_policy,
-                    },
-                )
+        if initial_sync_policy == "lookback_days" and initial_start_time is None:
+            start = date.today() - timedelta(days=initial_sync_lookback_days - 1)
+            initial_start_time = datetime.combine(start, datetime_time.min).timestamp()
+        if initial_sync_policy == "from_now" and context.last_cursor is None:
+            latest = self._reader.get_latest_visit_id(source_path=source_path, profile=profile)
+            now = time.time()
+            return SourceChangeBatch(
+                next_cursor=str(latest),
+                watermark_ts=now,
+                coverage=SourceCoverage(checked_at=now),
+                stats={"count": 0, "profile": profile, "raw_count": 0, "initial_sync_policy": initial_sync_policy},
+            )
         raw_items = self._reader.read_visits(
             source_path=source_path,
             profile=profile,
             limit=max(1, context.limit),
             last_cursor=context.last_cursor,
-            initial_lookback_hours=initial_lookback_hours,
+            initial_lookback_hours=None,
             initial_start_time=initial_start_time,
             initial_end_time=initial_end_time,
             merge_window_seconds=float(merge_window_minutes) * 60.0,
@@ -153,8 +150,10 @@ class ChromeHistoryTimelineSource(Source):
             )
             next_cursor = str(raw_max_visit_id) if raw_max_visit_id > 0 else context.last_cursor
             watermark_ts = max(float(item.get("visit_time") or 0.0) for item in raw_items)
-        continued_count = sum(1 for item in raw_items if not item.get("_emit_item", True))
-        items = [item for item in raw_items if item.get("_emit_item", True)]
+        items = raw_items
+        profile_key = hashlib.sha256(f"{source_path}:{profile}".encode()).hexdigest()
+        for item in items:
+            item["profile_key"] = profile_key
         filter_domains_raw = source_settings.get("filter_domains") or []
         filter_keywords_raw = source_settings.get("filter_keywords") or []
         domain_patterns = _compile_domain_patterns(filter_domains_raw)
@@ -168,32 +167,34 @@ class ChromeHistoryTimelineSource(Source):
                     continue
                 kept.append(item)
             items = kept
+        complete = len(raw_items) < max(1, context.limit)
         return SourceChangeBatch(
-            changes=[SourceChange(object_id=self.source_item_identity(item), version=self.source_item_version_fingerprint(item), payload=item) for item in items],
-            next_cursor=str(next_cursor) if next_cursor else None,
-            watermark_ts=watermark_ts,
-            complete=not (sum(
-                    int(item.get("merged_visit_count") or 1)
-                    for item in raw_items
-                    if item.get("_has_new_visit", True)
+            changes=[
+                SourceChange(
+                    object_id=self.source_item_identity(item),
+                    version=self.source_item_version_fingerprint(item),
+                    occurred_at=item["visit_time"],
+                    payload=item,
                 )
-                >= max(1, context.limit)),
+                for item in items
+            ],
+            next_cursor=next_cursor or "0",
+            watermark_ts=watermark_ts,
+            complete=complete,
+            coverage=SourceCoverage(
+                scope=SourceCoverageScope(start=initial_start_time, end=initial_end_time),
+                checked_at=time.time(),
+                completeness="partial" if not complete else "unknown",
+                gaps=[] if complete else ["more_visits"],
+            ),
             stats={
                 "count": len(items),
                 "profile": profile,
-                "raw_count": sum(int(item.get("merged_visit_count") or 1) for item in items),
-                "initial_sync_policy": (
-                    initial_sync_policy if context.last_cursor is None else "incremental"
-                ),
+                "raw_count": len(raw_items),
+                "initial_sync_policy": initial_sync_policy if context.last_cursor is None else "incremental",
                 "filtered_count": filtered_count,
-                "continued_count": continued_count,
                 "merge_window_minutes": merge_window_minutes,
-                "has_more": sum(
-                    int(item.get("merged_visit_count") or 1)
-                    for item in raw_items
-                    if item.get("_has_new_visit", True)
-                )
-                >= max(1, context.limit),
+                "has_more": not complete,
             },
         )
 
@@ -258,6 +259,8 @@ class ChromeHistoryTimelineSource(Source):
                 "first_visit_id": str(item.get("first_visit_id") or item.get("visit_id") or ""),
                 "last_visit_id": str(item.get("last_visit_id") or item.get("visit_id") or ""),
                 "merged_visit_count": merged_visit_count,
+                "burst_merge_key": item.get("burst_merge_key"),
+                "merge_window_minutes": self.merge_window_minutes,
                 "burst_start_time": float(
                     item.get("burst_start_time") or item.get("visit_time") or 0.0
                 ),
@@ -299,7 +302,7 @@ def _compile_domain_patterns(values: Any) -> list[re.Pattern[str]]:
         try:
             patterns.append(re.compile(text, re.IGNORECASE))
         except re.error as exc:
-            logger.warning("Ignoring invalid chrome_history domain filter %r: %s", text, exc)
+            raise ValueError("Invalid Chrome domain exclusion rule") from exc
     return patterns
 
 

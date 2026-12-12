@@ -216,6 +216,7 @@ class ChromeHistoryPlugin(Plugin):
                     ],
                     metadata={
                         "source_type": "chrome_history",
+                        "backfill_scopes": ["last_7_days", "last_30_days", "custom", "full"],
                         "default_settings": {
                             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default
                             for field in self.manifest.settings_fields
