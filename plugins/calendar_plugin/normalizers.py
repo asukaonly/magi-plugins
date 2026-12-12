@@ -1,10 +1,10 @@
 """Normalization helpers for Calendar timeline ingestion."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import timedelta
 from typing import Any
 
-from .types import CalendarEvent, Participant
+from .types import CalendarEvent
 
 
 def normalize_calendar_event(event: CalendarEvent, source: Any) -> dict[str, Any]:
@@ -17,70 +17,31 @@ def normalize_calendar_event(event: CalendarEvent, source: Any) -> dict[str, Any
     Returns:
         Dictionary with normalized event data
     """
-    # Build title
+    # Store an absolute scheduled time so the same entry stays accurate after its date.
+    start, end = event.start_time, event.end_time
     if event.is_all_day:
-        title = f"全天：{event.title}"
+        # EventKit's all-day end is exclusive.
+        last = max(start.date(), (end - timedelta(microseconds=1)).date())
+        dates = str(start.date()) if last == start.date() else f"{start.date()} – {last}"
+        when = source.t("schedule.all_day", dates=dates)
     else:
-        start_str = event.start_time.strftime("%H:%M")
-        end_str = event.end_time.strftime("%H:%M")
-        title = f"{event.title} ({start_str}-{end_str})"
-
-    # Build summary
-    summary_parts = [event.title]
+        end_format = "%H:%M" if start.date() == end.date() else "%Y-%m-%d %H:%M"
+        when = f"{start:%Y-%m-%d %H:%M} – {end.strftime(end_format)}"
+    title = event.title
+    summary = source.t("schedule.summary", title=title, when=when)
+    details = [source.t("schedule.time", when=when)]
     if event.location:
-        summary_parts.append(f"地点：{event.location}")
-    summary = " | ".join(summary_parts)
-
-    # Build content blocks
-    content_blocks = []
-
-    # Time block
-    if event.is_all_day:
-        content_blocks.append({
-            "kind": "text",
-            "value": f"时间：全天 ({event.start_time.strftime('%Y-%m-%d')})"
-        })
-    else:
-        time_str = f"时间：{event.start_time.strftime('%Y-%m-%d %H:%M')} - {event.end_time.strftime('%H:%M')}"
-        content_blocks.append({
-            "kind": "text",
-            "value": time_str
-        })
-
-    # Location block
-    if event.location:
-        content_blocks.append({
-            "kind": "text",
-            "value": f"地点：{event.location}"
-        })
-
-    # Calendar block
-    content_blocks.append({
-        "kind": "text",
-        "value": f"日历：{event.calendar_name}"
-    })
-
-    # Participants block
+        location = source.t("schedule.location", location=event.location)
+        details.append(location)
+        summary = f"{summary} {location}"
+    details.append(source.t("schedule.calendar", name=event.calendar_name))
     if event.participants:
-        participant_names = ", ".join(p.name for p in event.participants)
-        content_blocks.append({
-            "kind": "text",
-            "value": f"参与者：{participant_names}"
-        })
-
-    # Notes block
+        details.append(source.t("schedule.invitees", names=", ".join(p.name for p in event.participants)))
     if event.notes:
-        content_blocks.append({
-            "kind": "text",
-            "value": f"备注：{event.notes}"
-        })
-
-    # Recurring info
+        details.append(source.t("schedule.notes", notes=event.notes))
     if event.is_recurring:
-        content_blocks.append({
-            "kind": "text",
-            "value": f"重复：{event.recurrence_rule or '是'}"
-        })
+        details.append(source.t("schedule.repeat", rule=event.recurrence_rule or source.t("schedule.recurring")))
+    content_blocks = [{"kind": "text", "value": detail} for detail in details]
 
     # Build tags
     tags = ["calendar", "event"]

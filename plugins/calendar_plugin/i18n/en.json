@@ -1,7 +1,7 @@
 {
   "calendar": {
     "name": "Calendar",
-    "description": "Reads your calendar events and reminders so Magi can understand your schedule, meetings, and daily plans.",
+    "description": "Read scheduled events from selected calendars. Attendance is unconfirmed.",
     "fields": {
       "enabled": {
         "label": "Enable",
@@ -60,5 +60,16 @@
     "action": {
       "event": "Event"
     }
+  },
+  "schedule": {
+    "summary": "Calendar plan for {when} — {title}. Attendance is unconfirmed.",
+    "all_day": "{dates} (all day)",
+    "time": "Scheduled for {when}",
+    "location": "Planned location · {location}",
+    "calendar": "Calendar · {name}",
+    "invitees": "Invitees · {names}",
+    "notes": "Notes · {notes}",
+    "repeat": "Repeat · {rule}",
+    "recurring": "Recurring"
   }
 }

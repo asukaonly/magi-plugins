@@ -153,6 +153,10 @@
       "package_sha256": "6de03191f8e990d711d04c9e2f28d29de8ad431b4fde0f90908b3d57a5eb364c",
       "executable_paths": []
     },
+    "calendar@0.3.11": {
+      "package_sha256": "305e91144353ada3871c7d56568725e79f5c95b2ba9a99fbf961c43115d7654b",
+      "executable_paths": []
+    },
     "calendar@0.3.2": {
       "package_sha256": "59d31d148963d9f99c31103eb9d817fd4b1eb0b906538adc1ff7cb2b5f5df1af",
       "executable_paths": []

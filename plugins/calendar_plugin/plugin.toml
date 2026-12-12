@@ -10,9 +10,9 @@ id = "calendar"
 name = "Calendar"
 name_i18n = { "zh-CN" = "日历" }
 icon = "asset:assets/icon.png"
-version = "0.3.10"
-description = "Your events and reminders"
-description_i18n = { "zh-CN" = "你的日程和提醒" }
+version = "0.3.11"
+description = "Planned events in your selected calendars"
+description_i18n = { "zh-CN" = "所选日历中的日程安排" }
 author = "Magi Team"
 entry_module = "plugin"
 entry_class = "CalendarPlugin"

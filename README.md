@@ -102,6 +102,12 @@ are not tool observations and should not be converted to Markdown.
 
 ## Package coverage
 
+Calendar observations describe plans in the selected calendars. The event title
+is preserved and the narration uses absolute scheduled dates. Even after the
+scheduled time, the record alone cannot verify attendance, a visit or completion.
+The extraction profile permits only `PLANS_TO` and temporal summaries carry the
+same evidence limit. This does not rewrite previously ingested observations.
+
 Coding-history sources extract explicit user self-reports (including identity,
 preferred address, preferences and goals) through the host's governed portrait
 pipeline. Semantic profiles allow the full host ontology; structured work/tool

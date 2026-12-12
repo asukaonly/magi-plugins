@@ -32,7 +32,7 @@ class CalendarTimelineSource(Source):
     polling_mode = "interval"
     default_interval = 1800  # 30 minutes
     update_key_fields = ("event_id", "start_time")
-    relation_edge_whitelist = ("SCHEDULED", "ATTENDED")
+    relation_edge_whitelist = ("PLANS_TO",)
     supports_pull_sync = True
 
     memory_policy = SourceMemoryPolicy(

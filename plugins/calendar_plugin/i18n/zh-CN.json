@@ -1,7 +1,7 @@
 {
   "calendar": {
     "name": "日历",
-    "description": "读取日历中的事件和提醒，帮助 Magi 了解你的日程安排、会议记录和每日计划",
+    "description": "读取所选日历中的计划安排。仅凭日程无法确认是否出席。",
     "fields": {
       "enabled": {
         "label": "启用",
@@ -60,5 +60,16 @@
     "action": {
       "event": "日程"
     }
+  },
+  "schedule": {
+    "summary": "日历计划「{title}」定于 {when}。仅凭日程无法确认是否出席。",
+    "all_day": "{dates}（全天）",
+    "time": "计划时间 · {when}",
+    "location": "计划地点 · {location}",
+    "calendar": "日历 · {name}",
+    "invitees": "受邀者 · {names}",
+    "notes": "备注 · {notes}",
+    "repeat": "重复 · {rule}",
+    "recurring": "周期性日程"
   }
 }

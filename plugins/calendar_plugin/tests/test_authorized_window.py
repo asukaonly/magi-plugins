@@ -75,3 +75,52 @@ def test_activation_exposes_both_windows_and_zero_excludes_future_events():
     assert end <= datetime.now()
     assert ids == ["a"]
     assert len(batch.changes) == 1 and batch.changes[0].occurred_at < end.timestamp()
+
+
+@pytest.mark.parametrize(("language", "plan", "limit", "location"), [
+    ("en", "Calendar plan", "Attendance is unconfirmed", "Planned location"),
+    ("zh-CN", "日历计划", "无法确认是否出席", "计划地点"),
+])
+def test_calendar_narration_preserves_plans_across_past_and_future(language, plan, limit, location):
+    from magi_plugin_sdk.i18n import language_context
+
+    reader = Mock()
+    reader.get_authorization_status.return_value = "authorized"
+    reader.read_events.return_value = [event(-2), event(2)]
+    source = CalendarTimelineSource(reader=reader)
+    batch = collect(source, selected_calendar_ids=["a"])
+    assert len(batch.changes) == 2
+    for change in batch.changes:
+        with language_context(language):
+            output = asyncio.run(source.build_output(change.payload))
+        day = datetime.fromtimestamp(change.occurred_at).date()
+        assert output.narration.title == "Private"
+        assert plan in output.narration.body and limit in output.narration.body
+        assert str(day) in output.narration.body and location in output.narration.body
+        assert output.provenance["evidence_type"] == "scheduled_event"
+        assert output.provenance["start_time"] == output.occurred_at == change.occurred_at
+        assert output.source_item_id == change.object_id
+
+
+def test_all_day_plan_uses_inclusive_dates_and_does_not_claim_attendance():
+    from magi_plugin_sdk.i18n import language_context
+    from sdk_test_support import bind_test_plugin, load_plugin
+
+    plugin = bind_test_plugin(load_plugin(Path(__file__).parents[1] / "plugin.toml"))
+    profile, = plugin.get_extraction_profiles()
+    assert profile.allowed_predicates == ["PLANS_TO"]
+    source = CalendarTimelineSource()
+    assert source.relation_edge_whitelist == ("PLANS_TO",)
+    with language_context("en"):
+        output = asyncio.run(source.build_output({
+            "event_id": "trip", "calendar_id": "a", "title": "Trip", "is_all_day": True,
+            "start_time": datetime(2026, 5, 1).timestamp(), "end_time": datetime(2026, 5, 4).timestamp(),
+        }))
+    assert output.narration.title == "Trip"
+    assert "2026-05-01 – 2026-05-03 (all day)" in output.narration.body
+    assert "2026-05-04" not in output.narration.body
+    summary = plugin.build_temporal_summary_features(
+        source_type="calendar", events=[{"metadata_json": {"activity_snapshot": {"provenance": output.provenance}}}],
+        summary_category="day", period_start=output.occurred_at, period_end=output.provenance["end_time"],
+    )
+    assert "Calendar entries do not confirm attendance or visits." in summary["summary_lines"]

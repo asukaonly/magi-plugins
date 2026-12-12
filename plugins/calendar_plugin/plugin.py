@@ -65,7 +65,7 @@ class CalendarPlugin(Plugin):
                 profile_id="source.calendar",
                 source_types=["calendar"],
                 allowed_entity_types=["activity", "event", "place", "organization"],
-                allowed_predicates=["ATTENDED", "PLANS_TO", "VISITED"],
+                allowed_predicates=["PLANS_TO"],
                 allow_graph=True,
                 allow_assertion=False,
             )
@@ -130,14 +130,15 @@ class CalendarPlugin(Plugin):
         ]
 
         summary_lines = [
-            f"Calendar feature coverage used {covered_event_count} events across {len(calendar_counter)} calendars."
+            f"Calendar coverage includes {covered_event_count} planned events across {len(calendar_counter)} calendars.",
+            "Calendar entries do not confirm attendance or visits.",
         ]
         if top_calendars:
             joined = ", ".join(f"{item['calendar']} ({item['event_count']})" for item in top_calendars[:3])
             summary_lines.append(f"Most active calendars: {joined}.")
         if top_locations:
             joined = ", ".join(f"{item['location']} ({item['event_count']})" for item in top_locations[:3])
-            summary_lines.append(f"Calendar locations surfaced: {joined}.")
+            summary_lines.append(f"Scheduled locations: {joined}.")
         if recurring_count or all_day_count:
             summary_lines.append(
                 f"Calendar structure included {recurring_count} recurring events and {all_day_count} all-day events."
