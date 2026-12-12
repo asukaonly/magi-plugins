@@ -1,11 +1,10 @@
 """Timeline source for Calendar data."""
 from __future__ import annotations
 
-from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch
+from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch, SourceCoverage, SourceCoverageScope
 
-import sys
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from magi_plugin_sdk import get_logger
@@ -17,7 +16,6 @@ from magi_plugin_sdk.sources import (
     SourceSyncContext,
 )
 
-from .exceptions import PlatformNotSupportedError
 from .normalizers import normalize_calendar_event
 from .reader import EventKitReader
 from .types import CalendarEvent, Participant
@@ -58,6 +56,10 @@ class CalendarTimelineSource(Source):
     def source_item_identity(self, item: dict) -> str:
         """Generate unique identity for a source item."""
         event_id = item.get("event_id", "")
+        if not event_id:
+            raise ValueError("Calendar event identifier is missing")
+        if item.get("is_recurring"):
+            return f"calendar_{event_id}_{item['start_time']}"
         return f"calendar_{event_id}"
 
 
@@ -81,61 +83,50 @@ class CalendarTimelineSource(Source):
             else {}
         )
 
-        # Get settings
-        lookback_days = source_settings.get("lookback_days", 30)
-        recurring_expansion_days = source_settings.get("recurring_expansion_days", 30)
-        selected_calendar_ids = source_settings.get("selected_calendar_ids", [])
-
-        # Determine date range
-        now = datetime.now()
-        lookback_floor = now - timedelta(days=lookback_days)
-        if context.last_cursor:
-            try:
-                last_timestamp = float(context.last_cursor)
-                latest_seen_at = datetime.fromtimestamp(last_timestamp)
-                start_date = max(latest_seen_at - timedelta(days=1), lookback_floor)
-            except (ValueError, TypeError):
-                start_date = lookback_floor
-        else:
-            # Initial sync - get last 30 days by default
-            start_date = lookback_floor
-
-        end_date = now + timedelta(days=recurring_expansion_days)
-
-        # Check authorization
+        selected = source_settings.get("selected_calendar_ids")
+        if not isinstance(selected, list) or not selected or not all(
+            isinstance(value, str) and value.strip() for value in selected
+        ):
+            raise ValueError("Select one or more calendars before syncing")
         auth_status = self.reader.get_authorization_status()
         if auth_status != "authorized":
-            logger.warning(
-                f"Skipping calendar sync because calendar authorization is unavailable "
-                f"authorization_status={auth_status} source_type={self.source_type} "
-                f"manual={context.manual} initial_sync={context.last_cursor is None}"
-            )
-            return SourceChangeBatch(
-                changes=[],
-                next_cursor=None,
-                watermark_ts=time.time(),
-                stats={
-                    "count": 0,
-                    "authorization_status": auth_status,
-                    "initial_sync": context.last_cursor is None,
-                },
-            )
+            raise PermissionError("Calendar access requires authorization")
 
-        # Read events
-        events = self.reader.read_events(
-            start_date,
-            end_date,
-            selected_calendar_ids if isinstance(selected_calendar_ids, list) and selected_calendar_ids else None,
-        )
-        logger.info(
-            f"Calendar source collected events source_type={self.source_type} manual={context.manual} "
-            f"initial_sync={context.last_cursor is None} start_date={start_date.isoformat()} "
-            f"end_date={end_date.isoformat()} event_count={len(events)}"
-        )
+        # Reconcile the entire selected window. Scheduled times do not track edits.
+        now = datetime.now()
+        policy = source_settings.get("initial_sync_policy")
+        if policy == "full":
+            raise ValueError("Calendar history requires a bounded window")
+        if "initial_sync_start_ts" in source_settings or "initial_sync_end_ts" in source_settings:
+            start_date = datetime.fromtimestamp(float(source_settings["initial_sync_start_ts"]))
+            end_date = datetime.fromtimestamp(float(source_settings["initial_sync_end_ts"]))
+        elif policy == "custom_range":
+            start_date = datetime.combine(date.fromisoformat(source_settings["initial_sync_start_date"]), datetime.min.time())
+            end_date = datetime.combine(date.fromisoformat(source_settings["initial_sync_end_date"]) + timedelta(days=1), datetime.min.time())
+        else:
+            days = max(1, int(source_settings.get("initial_sync_lookback_days", source_settings.get("lookback_days", 30))))
+            start_date = datetime.combine(now.date() - timedelta(days=days - 1), datetime.min.time())
+            future = int(source_settings.get("recurring_expansion_days", 30))
+            end_date = now if policy == "lookback_days" else now + timedelta(days=future)
+        if start_date >= end_date:
+            raise ValueError("Calendar history start must precede its exclusive end")
+
+        # EventKit restricts individual queries to a bounded time span.
+        events = []
+        window_start = start_date
+        while window_start < end_date:
+            window_end = min(end_date, window_start + timedelta(days=365))
+            events.extend(self.reader.read_events(window_start, window_end, selected))
+            window_start = window_end
+        logger.info(f"Calendar source collected events count={len(events)}")
 
         # Convert to items
-        items = []
+        unique = {}
         for event in events:
+            if event.start_time.timestamp() >= end_date.timestamp():
+                continue
+            if event.end_time.timestamp() <= start_date.timestamp() and event.start_time.timestamp() < start_date.timestamp():
+                continue
             item = {
                 "event_id": event.event_id,
                 "title": event.title,
@@ -154,29 +145,28 @@ class CalendarTimelineSource(Source):
                 "recurrence_rule": event.recurrence_rule,
                 "url": event.url,
             }
-            items.append(item)
-            logger.info(
-                f"Calendar source prepared source item event_id={item['event_id']} title={item['title']} "
-                f"start_time={item['start_time']} end_time={item['end_time']} location={item['location']} "
-                f"has_notes={bool(item['notes'])} participant_count={len(item['participants'])}"
-            )
+            unique[self.source_item_identity(item)] = item
 
-        # Sort items by start time
-        items.sort(key=lambda x: x.get("start_time", 0), reverse=True)
-
-        # Determine next cursor and watermark
-        next_cursor = None
-        watermark_ts = context.last_success_at or time.time()
-
-        if items:
-            latest_timestamp = max(item.get("start_time", time.time()) for item in items)
-            next_cursor = str(latest_timestamp)
-            watermark_ts = latest_timestamp
-
+        items = sorted(unique.values(), key=lambda item: item["start_time"])
+        checked = time.time()
         return SourceChangeBatch(
-            changes=[SourceChange(object_id=self.source_item_identity(item), version=self.source_item_version_fingerprint(item), payload=item) for item in items],
-            next_cursor=next_cursor,
-            watermark_ts=watermark_ts,
+            changes=[
+                SourceChange(
+                    object_id=self.source_item_identity(item),
+                    version=self.source_item_version_fingerprint(item),
+                    occurred_at=item["start_time"],
+                    payload=item,
+                )
+                for item in items
+            ],
+            next_cursor=str(checked),
+            watermark_ts=checked,
+            coverage=SourceCoverage(
+                scope=SourceCoverageScope(start=start_date.timestamp(), end=end_date.timestamp()),
+                checked_at=checked,
+                completeness="complete",
+                consistency="best_effort",
+            ),
             stats={
                 "count": len(items),
                 "authorization_status": auth_status,
@@ -215,15 +205,8 @@ class CalendarTimelineSource(Source):
 
         # Normalize
         normalized_data = normalize_calendar_event(event, self)
-        logger.info(
-            f"Calendar source built output event_id={event.event_id} "
-            f"source_item_id={normalized_data['source_item_id']} output_title={normalized_data['title']} "
-            f"output_summary={normalized_data['summary']} "
-            f"content_block_count={len(normalized_data['content_blocks'])} tag_count={len(normalized_data['tags'])}"
-        )
-
         return self._build_output(
-            source_item_id=normalized_data["source_item_id"],
+            source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(
                     code="calendar",
@@ -251,6 +234,9 @@ class CalendarTimelineSource(Source):
             provenance={
                 "source_id": self.source_id,
                 **normalized_data["provenance"],
+                "start_time": start_ts,
+                "end_time": end_ts,
+                "evidence_type": "scheduled_event",
             },
             domain_payload={"retention_mode": self.retention_mode},
         )

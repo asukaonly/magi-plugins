@@ -43,12 +43,12 @@
     "ui_blocks": {
       "selected_calendars": {
         "title": "Calendars to Sync",
-        "description": "Choose which calendars should be written into the timeline."
+        "description": "Only selected calendars sync. With no selection, no events are read."
       }
     },
     "activation": {
       "title": "Connect Calendar",
-      "description": "Allow Magi to read your calendar events for timeline sync.",
+      "description": "Grant access, then select calendars to sync. No events are read until selected.",
       "confirm_label": "Allow calendar access",
       "cancel_label": "Not now"
     }

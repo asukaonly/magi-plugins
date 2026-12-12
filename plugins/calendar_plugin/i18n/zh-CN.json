@@ -43,12 +43,12 @@
     "ui_blocks": {
       "selected_calendars": {
         "title": "同步日历",
-        "description": "选择哪些日历分组会被写入时间线。"
+        "description": "仅同步勾选的日历。未勾选时不读取日程。"
       }
     },
     "activation": {
       "title": "连接日历",
-      "description": "允许 Magi 读取你的日历事件，用于时间线同步。",
+      "description": "授权后请选择要同步的日历。未勾选时不读取日程。",
       "confirm_label": "允许日历访问",
       "cancel_label": "暂不连接"
     }

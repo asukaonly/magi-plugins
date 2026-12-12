@@ -1,7 +1,7 @@
 [plugin]
 settings_actions = []
 settings_resources = [{ "resource_name" = "calendar_lists", "resource_type" = "collection", "requires_enabled" = false, "description" = "Selectable calendars grouped by account/source.", "metadata" = {  } }]
-settings_ui_blocks = [{ "block_id" = "selected_calendars", "type" = "resource_picker", "title" = "Calendars", "description" = "Choose which calendars should be synced into the timeline.", "resource_name" = "calendar_lists", "value_key" = "sources.calendar.selected_calendar_ids", "presentation" = "calendar_list", "depends_on_key" = "sources.calendar.authorization_configured", "depends_on_values" = ["true"] }]
+settings_ui_blocks = [{ "block_id" = "selected_calendars", "type" = "resource_picker", "title" = "Calendars", "description" = "Only selected calendars sync. With no selection, no events are read.", "resource_name" = "calendar_lists", "value_key" = "sources.calendar.selected_calendar_ids", "presentation" = "calendar_list", "depends_on_key" = "sources.calendar.authorization_configured", "depends_on_values" = ["true"] }]
 protocol_version = 2
 min_sdk_version = "0.2.0"
 execution_mode = "trusted_process"
@@ -10,7 +10,7 @@ id = "calendar"
 name = "Calendar"
 name_i18n = { "zh-CN" = "日历" }
 icon = "asset:assets/icon.png"
-version = "0.3.6"
+version = "0.3.7"
 description = "Your events and reminders"
 description_i18n = { "zh-CN" = "你的日程和提醒" }
 author = "Magi Team"
@@ -65,8 +65,8 @@ zh = "聊聊最近的安排和接下来的计划"
 en = "Talk about recent events and upcoming plans"
 
 [plugin.suggestion_descriptor.surfaces.first_context.scope]
-zh = "最近 30 天的事件和提醒"
-en = "Events and reminders from the last 30 days"
+zh = "已选日历最近 30 天与未来 30 天的日程"
+en = "Selected calendars, past and upcoming 30 days"
 
 [[plugin.suggestion_descriptor.local_requirements]]
 check_kind = "file_exists"
@@ -85,7 +85,7 @@ reason_i18n = { en = "Read calendar records stored on this device", "zh-CN" = "�
 
 [plugin.activation_flow]
 title = "Connect Calendar"
-description = "Allow Magi to read your calendar events for timeline sync."
+description = "Grant access, then select calendars to sync. No events are read until selected."
 confirm_label = "Allow calendar access"
 cancel_label = "Not now"
 authorize_on_confirm = true

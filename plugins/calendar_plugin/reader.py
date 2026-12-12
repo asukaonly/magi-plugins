@@ -327,13 +327,6 @@ class EventKitReader:
             "recurrence_rule": recurrence_rule,
             "url": url,
         }
-        logger.info(
-            f"Calendar event serialized event_id={serialized['event_id']} title={serialized['title']} "
-            f"start_time={start_time.isoformat()} end_time={end_time.isoformat()} "
-            f"is_all_day={serialized['is_all_day']} calendar_name={serialized['calendar_name']} "
-            f"location={serialized['location']} has_notes={bool(serialized['notes'])} "
-            f"participant_count={len(serialized['participants'])} is_recurring={serialized['is_recurring']}"
-        )
         return serialized
 
     def list_calendars(self) -> list[CalendarListEntry]:
@@ -379,29 +372,20 @@ class EventKitReader:
     ) -> list[dict[str, Any]]:
         """Execute an EventKit query for the provided time range."""
         if not self.is_available():
-            return []
-
+            raise RuntimeError("Calendar service is unavailable")
+        if not calendar_ids:
+            raise ValueError("Select one or more calendars before syncing")
         entity_type = (self._ek_module or {}).get("EKEntityTypeEvent")
         start_nsdate = self._to_nsdate(start_date)
         end_nsdate = self._to_nsdate(end_date)
         if entity_type is None or start_nsdate is None or end_nsdate is None:
-            return []
-
-        selected_calendars = None
-        if calendar_ids:
-            available_calendars = self._call_selector(
-                self.event_store,
-                ["calendarsForEntityType_"],
-                entity_type,
-            ) or []
-            selected_calendars = [
-                calendar
-                for calendar in available_calendars
-                if (
-                    self._read_value(calendar, "calendarIdentifier") in set(calendar_ids)
-                    or self._read_value(calendar, "title") in set(calendar_ids)
-                )
-            ]
+            raise RuntimeError("Calendar range could not be resolved")
+        selected = set(calendar_ids)
+        available = self._call_selector(self.event_store, ["calendarsForEntityType_"], entity_type) or []
+        calendars = {self._read_value(calendar, "calendarIdentifier"): calendar for calendar in available}
+        if not selected.issubset(calendars):
+            raise PermissionError("A selected calendar is unavailable")
+        selected_calendars = [calendars[key] for key in selected]
 
         predicate = self._call_selector(
             self.event_store,
@@ -410,16 +394,21 @@ class EventKitReader:
             end_nsdate,
             selected_calendars,
         )
+        if predicate is None:
+            raise RuntimeError("Calendar query could not be prepared")
         native_events = self._call_selector(
             self.event_store,
             ["eventsMatchingPredicate_"],
             predicate,
-        ) or []
+        )
+        if native_events is None:
+            raise RuntimeError("Calendar query failed")
         rows: list[dict[str, Any]] = []
         for event in native_events:
             serialized = self._serialize_event(event)
-            if serialized is not None:
-                rows.append(serialized)
+            if serialized is None:
+                raise ValueError("Unable to decode calendar event")
+            rows.append(serialized)
         return rows
 
     def read_events(
@@ -439,9 +428,6 @@ class EventKitReader:
         Returns:
             List of CalendarEvent objects.
         """
-        if not self.is_available():
-            return []
-
         rows = self._execute_events_query(start_date, end_date, calendar_ids)
         logger.info(
             f"Calendar events query completed start_date={start_date.isoformat()} end_date={end_date.isoformat()} "

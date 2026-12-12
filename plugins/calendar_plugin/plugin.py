@@ -254,6 +254,7 @@ class CalendarPlugin(Plugin):
                     ],
                     metadata={
                         "source_type": "calendar",
+                        "backfill_scopes": ["last_7_days", "last_30_days", "custom"],
                         "default_settings": {
                             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default
                             for field in self.manifest.settings_fields

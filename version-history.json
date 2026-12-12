@@ -157,6 +157,10 @@
       "package_sha256": "d94b5b924918ed29f1abb2099852dfe053cdf8f9a150b63c0d9dea8a54a1177c",
       "executable_paths": []
     },
+    "calendar@0.3.7": {
+      "package_sha256": "6dcd341a71694b73c18df042f8c1d79c8d77e2e6514545b70b6b829b57a99ead",
+      "executable_paths": []
+    },
     "chatgpt-history@0.1.0": {
       "package_sha256": "5701c0b7c304c4b0ca58d033a302ee69ee272c9d5b1c7871edaf2af11b7e7abd",
       "executable_paths": []
