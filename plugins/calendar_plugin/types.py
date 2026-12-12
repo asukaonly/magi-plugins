@@ -31,6 +31,7 @@ class CalendarEvent:
     is_recurring: bool         # Is this a recurring event
     recurrence_rule: Optional[str]   # Recurrence rule (if recurring)
     url: Optional[str]         # Event URL (if any)
+    calendar_id: str = ""
 
 
 @dataclass

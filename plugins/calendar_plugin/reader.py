@@ -318,6 +318,7 @@ class EventKitReader:
             "location": self._read_value(event, "location"),
             "notes": self._read_value(event, "notes"),
             "calendar_name": str(calendar_name),
+            "calendar_id": str(self._read_value(calendar, "calendarIdentifier") or ""),
             "calendar_color": "",
             "participants": [
                 {"name": participant.name, "email": participant.email, "status": participant.status}
@@ -457,6 +458,7 @@ class EventKitReader:
                     location=row.get("location"),
                     notes=row.get("notes"),
                     calendar_name=str(row.get("calendar_name", "Calendar")),
+                    calendar_id=str(row.get("calendar_id") or ""),
                     calendar_color=str(row.get("calendar_color", "")),
                     participants=participants,
                     is_recurring=bool(row.get("is_recurring", False)),

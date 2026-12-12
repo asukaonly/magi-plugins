@@ -58,6 +58,7 @@ class CalendarTimelineSource(Source):
         event_id = item.get("event_id", "")
         if not event_id:
             raise ValueError("Calendar event identifier is missing")
+        event_id = f"{item['calendar_id']}:{event_id}"
         if item.get("is_recurring"):
             return f"calendar_{event_id}_{item['start_time']}"
         return f"calendar_{event_id}"
@@ -123,6 +124,8 @@ class CalendarTimelineSource(Source):
         # Convert to items
         unique = {}
         for event in events:
+            if event.calendar_id not in selected:
+                raise PermissionError("Calendar item does not belong to the selected scope")
             if event.start_time.timestamp() >= end_date.timestamp():
                 continue
             if event.end_time.timestamp() <= start_date.timestamp() and event.start_time.timestamp() < start_date.timestamp():
@@ -136,6 +139,7 @@ class CalendarTimelineSource(Source):
                 "location": event.location,
                 "notes": event.notes,
                 "calendar_name": event.calendar_name,
+                "calendar_id": event.calendar_id,
                 "calendar_color": event.calendar_color,
                 "participants": [
                     {"name": p.name, "email": p.email, "status": p.status}
