@@ -74,7 +74,6 @@ def build_music_source_facets(item: dict[str, Any]) -> list[dict[str, Any]]:
         if value:
             facets.append({"name": "music.track_alias", "text": value})
 
-    facets.append({"name": "music.play_count", "numeric": 1})
     duration = _int_value(item.get("play_duration_sec"))
     if duration is not None:
         facets.append({"name": "music.play_duration_sec", "numeric": duration})

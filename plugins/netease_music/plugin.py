@@ -110,7 +110,7 @@ class NeteaseMusicPlugin(Plugin):
                     "- Extract the artist as a `person` (solo) or `group` (band/group) entity.\n"
                     "- Extract the track/album as a `media` entity only when it reveals a\n"
                     "  genuine listening pattern - skip one-off plays.\n"
-                    "- LISTENED: for individual track plays (graph edge).\n"
+                    "- LISTENED: the latest update for a track, not an exact count of plays.\n"
                     "- LIKES: when the user explicitly liked a track (is_liked flag in provenance).\n"
                     "- INTERESTED_IN: only for recurring artists or genres.\n"
                     "- Keep entity names concise: use the canonical artist name, not\n"
@@ -282,6 +282,7 @@ class NeteaseMusicPlugin(Plugin):
                     ],
                     metadata={
                         "source_type": "netease_music",
+                        "backfill_scopes": ["last_7_days", "last_30_days", "custom", "full"],
                         "default_settings": {
                             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default
                             for field in self.manifest.settings_fields

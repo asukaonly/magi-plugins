@@ -10,7 +10,7 @@ id = "netease-music"
 name = "NetEase Cloud Music"
 name_i18n = { "zh-CN" = "网易云音乐" }
 icon = "asset:assets/icon.svg"
-version = "0.3.6"
+version = "0.3.7"
 description = "Music you've listened to"
 description_i18n = { "zh-CN" = "你听过的音乐" }
 author = "Magi Team"
@@ -71,7 +71,7 @@ reason_i18n = { en = "When Last.fm is configured, send artist and track names to
 
 [plugin.activation_flow]
 title = "Enable NetEase Cloud Music"
-description = "NetEase Cloud Music history reveals your listening habits. Choose how the first sync should seed the timeline before this source starts running."
+description = "Imports the latest cached listening update per track. Individual plays cannot be reconstructed."
 confirm_label = "Enable source"
 cancel_label = "Not now"
 authorize_on_confirm = false

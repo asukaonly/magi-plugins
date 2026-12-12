@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch
+from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch, SourceCoverage, SourceCoverageScope
 
 import asyncio
+import hashlib
 import logging
+from datetime import date, datetime, timedelta
 import time
 from typing import Any
 
@@ -19,11 +21,11 @@ from magi_plugin_sdk.sources import (
     SourceSyncContext,
 )
 from .normalizers import build_music_source_facets, build_netease_url
-from .reader import DEFAULT_DB_PATH, NeteaseMusicReader
+from .reader import DEFAULT_DB_PATH, NeteaseMusicReader, _millis
 
 logger = logging.getLogger(__name__)
 
-_LASTFM_API_URL = "http://ws.audioscrobbler.com/2.0/"
+_LASTFM_API_URL = "https://ws.audioscrobbler.com/2.0/"
 
 
 class NeteaseMusicTimelineSource(Source):
@@ -89,66 +91,71 @@ class NeteaseMusicTimelineSource(Source):
         initial_sync_lookback_days = max(
             1, int(source_settings.get("initial_sync_lookback_days", 7))
         )
-        initial_lookback_days: int | None = None
+        if context.last_cursor is None and initial_sync_policy == "from_now":
+            now = time.time()
+            return SourceChangeBatch(
+                next_cursor=self._reader.initial_position(source_path=source_path), watermark_ts=now,
+                coverage=SourceCoverage(checked_at=now),
+                stats={"count": 0, "initial_sync_policy": initial_sync_policy},
+            )
 
-        # Handle initial sync policy "from_now"
-        if context.last_cursor is None:
-            if initial_sync_policy == "from_now":
-                latest_update_time = self._reader.get_latest_update_time(source_path=source_path)
-                return SourceChangeBatch(
-                    changes=[],
-                    next_cursor=str(latest_update_time) if latest_update_time > 0 else None,
-                    watermark_ts=context.last_success_at or time.time(),
-                    stats={
-                        "count": 0,
-                        "source_path": source_path,
-                        "min_play_duration": self.min_play_duration,
-                        "initial_sync_policy": initial_sync_policy,
-                    },
-                )
-            if initial_sync_policy == "lookback_days":
-                initial_lookback_days = initial_sync_lookback_days
-
+        start = end = None
+        if initial_sync_policy == "custom_range" and not {"initial_sync_start_ts", "initial_sync_end_ts"} <= source_settings.keys():
+            start_date = date.fromisoformat(source_settings["initial_sync_start_date"])
+            end_date = date.fromisoformat(source_settings["initial_sync_end_date"])
+            start = datetime.combine(start_date, datetime.min.time()).timestamp()
+            end = datetime.combine(end_date + timedelta(days=1), datetime.min.time()).timestamp()
+        elif initial_sync_policy == "lookback_days":
+            start_date = date.today() - timedelta(days=initial_sync_lookback_days - 1)
+            start = datetime.combine(start_date, datetime.min.time()).timestamp()
+        if "initial_sync_start_ts" in source_settings:
+            start = float(source_settings["initial_sync_start_ts"])
+        if "initial_sync_end_ts" in source_settings:
+            end = float(source_settings["initial_sync_end_ts"])
         pull_limit = max(1, context.limit)
         items = self._reader.read_play_records(
-            source_path=source_path,
-            min_play_duration=self.min_play_duration,
-            limit=pull_limit,
-            last_cursor=int(context.last_cursor) if context.last_cursor else None,
-            initial_lookback_days=initial_lookback_days,
+            source_path=source_path, min_play_duration=self.min_play_duration, limit=pull_limit,
+            last_cursor=context.last_cursor, start_time=start, end_time=end,
         )
-
-        next_cursor = context.last_cursor
+        next_cursor = context.last_cursor or "0:"
         watermark_ts = context.last_success_at
-
         if items:
-            # Use the highest update_time as the next cursor
-            max_update_time = max(item.get("update_time", 0) for item in items)
-            # Advance even on the first sync so large history imports can page
-            # forward without repeating the same first batch.
-            next_cursor = str(max_update_time) if max_update_time > 0 else context.last_cursor
-            watermark_ts = max(float(item.get("update_time", 0.0)) for item in items)
-
+            latest = items[-1]
+            latest_ms = _millis(int(latest["update_time"]))
+            next_cursor = f"{latest_ms}:{latest['track_id']}"
+            watermark_ts = latest_ms / 1000
         return SourceChangeBatch(
-            changes=[SourceChange(object_id=self.source_item_identity(item), version=self.source_item_version_fingerprint(item), payload=item) for item in items],
-            next_cursor=next_cursor if next_cursor != context.last_cursor else None,
+            changes=[
+                SourceChange(
+                    object_id=self.source_item_identity(item),
+                    version=self.source_item_version_fingerprint(item),
+                    occurred_at=_millis(int(item["update_time"])) / 1000,
+                    payload=item,
+                )
+                for item in items
+            ],
+            next_cursor=next_cursor,
             watermark_ts=watermark_ts,
-            complete=not (len(items) >= pull_limit),
+            complete=len(items) < pull_limit,
+            coverage=SourceCoverage(
+                scope=SourceCoverageScope(start=start, end=end),
+                fields=["latest_track_update"],
+                checked_at=time.time(),
+                completeness="partial",
+                gaps=["latest_updates_only"],
+            ),
             stats={
                 "count": len(items),
-                "source_path": source_path,
                 "min_play_duration": self.min_play_duration,
-                "initial_sync_policy": (
-                    initial_sync_policy if context.last_cursor is None else "incremental"
-                ),
+                "initial_sync_policy": initial_sync_policy if context.last_cursor is None else "incremental",
                 "has_more": len(items) >= pull_limit,
             },
         )
 
     async def build_output(self, item: dict) -> SourceOutput:
-        track_name = str(item.get("track_name", ""))
-        artist_name = str(item.get("artist_name", ""))
-        album_name = str(item.get("album_name", ""))
+        track_name = str(item.get("track_name") or "")
+        artist_name = str(item.get("artist_name") or "")
+        album_name = str(item.get("album_name") or "")
         play_duration_sec = int(item.get("play_duration_sec", 0))
         alias_list: list[str] = list(item.get("track_alias") or [])
 
@@ -168,7 +175,7 @@ class NeteaseMusicTimelineSource(Source):
                 artist_name=artist_name,
                 alias=first_alias,
                 duration_min=duration_min,
-                fallback=f"在网易云音乐听了{artist_name}的《{track_name}》（{first_alias}），播放了{duration_min}分钟",
+                fallback=f"网易云听歌更新 · {artist_name}的《{track_name}》（{first_alias}），缓存时长{duration_min}分钟",
             )
         elif artist_name and album_name:
             summary = self.t(
@@ -177,7 +184,7 @@ class NeteaseMusicTimelineSource(Source):
                 artist_name=artist_name,
                 album_name=album_name,
                 duration_min=duration_min,
-                fallback=f"在网易云音乐听了{artist_name}的《{track_name}》（{album_name}），播放了{duration_min}分钟",
+                fallback=f"网易云听歌更新 · {artist_name}的《{track_name}》（{album_name}），缓存时长{duration_min}分钟",
             )
         elif artist_name:
             summary = self.t(
@@ -185,14 +192,14 @@ class NeteaseMusicTimelineSource(Source):
                 track_name=track_name,
                 artist_name=artist_name,
                 duration_min=duration_min,
-                fallback=f"在网易云音乐听了{artist_name}的《{track_name}》，播放了{duration_min}分钟",
+                fallback=f"网易云听歌更新 · {artist_name}的《{track_name}》，缓存时长{duration_min}分钟",
             )
         else:
             summary = self.t(
                 "summary.listened_no_artist",
                 track_name=track_name,
                 duration_min=duration_min,
-                fallback=f"在网易云音乐听了《{track_name}》，播放了{duration_min}分钟",
+                fallback=f"网易云听歌更新 · 《{track_name}》，缓存时长{duration_min}分钟",
             )
 
         # Content blocks: individual fields as L2 context anchors
@@ -214,9 +221,10 @@ class NeteaseMusicTimelineSource(Source):
         provenance: dict[str, Any] = {
             "source_id": self.source_id,
             "platform": "netease_music",
+            "evidence_type": "latest_track_update",
             "track_id": str(item.get("track_id", "")),
             "track_name": track_name,
-            "track_duration_ms": int(item.get("track_duration_ms", 0)),
+            "track_duration_ms": int(item.get("track_duration_ms") or 0),
             "artist_id": str(item.get("artist_id", "")) or None,
             "artist_name": artist_name,
             "album_id": str(item.get("album_id", "")) or None,
@@ -340,7 +348,7 @@ class NeteaseMusicTimelineSource(Source):
             # Coverage depends on local cache; alias is often empty for older records.
             alias_list: list[str] = list(item.get("track_alias") or [])
             return alias_list
-        if self.tag_strategy == "lastfm" and self.lastfm_api_key:
+        if self.tag_strategy == "lastfm" and self.lastfm_api_key and item.get("_allow_external_enrichment") is True:
             artist = str(item.get("artist_name", ""))
             track = str(item.get("track_name", ""))
             return await self._fetch_lastfm_tags(artist, track)
@@ -356,10 +364,10 @@ class NeteaseMusicTimelineSource(Source):
         Results are cached in memory for the lifetime of the source instance
         to avoid duplicate API calls during batch syncs.
         """
-        if not artist or not track:
+        if not artist or not track or not _LASTFM_API_URL.startswith("https://"):
             return []
 
-        cache_key = f"{artist.lower()}|{track.lower()}"
+        cache_key = hashlib.sha256(f"{artist.lower()}|{track.lower()}".encode()).hexdigest()
         if cache_key in self._lastfm_cache:
             return self._lastfm_cache[cache_key]
 
@@ -386,7 +394,7 @@ class NeteaseMusicTimelineSource(Source):
             async with aiohttp.ClientSession() as session:
                 # Track-level tags
                 async with session.get(
-                    _LASTFM_API_URL, params=params_track, timeout=timeout
+                    _LASTFM_API_URL, params=params_track, timeout=timeout, allow_redirects=False
                 ) as resp:
                     data = await resp.json(content_type=None)
                 track_tags = [
@@ -399,7 +407,7 @@ class NeteaseMusicTimelineSource(Source):
                 # Artist-level tags as supplementary genre signal when track tags are sparse
                 if len(tags) < 3:
                     async with session.get(
-                        _LASTFM_API_URL, params=params_artist, timeout=timeout
+                        _LASTFM_API_URL, params=params_artist, timeout=timeout, allow_redirects=False
                     ) as resp2:
                         data2 = await resp2.json(content_type=None)
                     artist_tags = [
@@ -412,7 +420,7 @@ class NeteaseMusicTimelineSource(Source):
                             tags.append(at)
 
         except Exception as exc:
-            logger.debug("Last.fm tag fetch failed for %s - %s: %s", artist, track, exc)
+            logger.debug("Last.fm tag fetch failed: %s", type(exc).__name__)
 
         # Deduplicate while preserving order
         seen: set[str] = set()

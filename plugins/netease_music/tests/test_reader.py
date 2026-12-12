@@ -159,3 +159,41 @@ def test_reader_replaces_a_symlinked_temp_root_without_following_it(tmp_path: Pa
     assert temp_root.is_symlink() is False
     assert list(temp_root.iterdir()) == []
     assert external_file.read_bytes() == b"must survive"
+
+
+def test_selection_and_progress_survive_equal_time_updates_and_idle_polls(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    from netease_music.source import NeteaseMusicTimelineSource
+
+    path = tmp_path / "db"
+    _write_history_db(path)
+    db = sqlite3.connect(path)
+    db.execute("DELETE FROM playingCount")
+    db.commit()
+    source = NeteaseMusicTimelineSource(source_path=str(path))
+    paths = SimpleNamespace(plugin_cache_dir=lambda _: tmp_path / "cache")
+
+    def collect(token=None, **selection):
+        return asyncio.run(source.collect_items(SimpleNamespace(
+            last_cursor=token, last_success_at=None, limit=1, runtime_paths=paths,
+            plugin_settings={"sources": {"netease_music": selection or {"initial_sync_policy": "from_now"}}},
+        )))
+
+    token = collect().next_cursor
+    assert token
+    for _ in range(3):
+        assert collect(token).next_cursor == token
+    for key, ts in [("a", 1710000000), ("b", 1710000000000), ("c", 1710000001)]:
+        db.execute("INSERT INTO playingCount VALUES (?, 120, ?, 'manual', 'track')", (key, ts))
+        db.execute("INSERT INTO historyTracks VALUES (?, ?)", (key, json.dumps({"id": key, "name": key})))
+    db.commit()
+    db.close()
+    first = collect(token)
+    second = collect(first.next_cursor)
+    third = collect(second.next_cursor)
+    assert [page.changes[0].payload["track_id"] for page in (first, second, third)] == ["a", "b", "c"]
+    assert collect(third.next_cursor).next_cursor == third.next_cursor
+    selection = dict(initial_sync_policy="custom_range", initial_sync_start_ts=1710000000, initial_sync_end_ts=1710000001)
+    assert not collect(second.next_cursor, **selection).changes
+    assert collect(**selection).changes[0].occurred_at == 1710000000

@@ -11,7 +11,7 @@
     "entries": {
       "netease_music": {
         "display_name": "网易云音乐",
-        "description": "本地网易云音乐听歌历史接入时间线。"
+        "description": "仅同步每首歌在本地缓存中的最近一次听歌更新，无法还原逐次播放。"
       }
     },
     "fields": {
@@ -37,7 +37,7 @@
       },
       "tag_strategy": {
         "label": "曲风标签来源",
-        "description": "为播放记录补充曲风或流派标签的方式。"
+        "description": "选择 Last.fm 后，获准的曲名及歌手会发送给 Last.fm 查询标签。"
       },
       "lastfm_api_key": {
         "label": "Last.fm API Key",
@@ -80,7 +80,7 @@
     },
     "activation": {
       "title": "启用网易云音乐",
-      "description": "网易云音乐播放历史会暴露你的听歌习惯。请选择首次同步如何初始化时间线，再启用该来源。",
+      "description": "仅同步每首歌在本地缓存中的最近一次听歌更新，无法还原逐次播放。",
       "confirm_label": "启用来源",
       "cancel_label": "暂不启用"
     }
@@ -97,10 +97,10 @@
     }
   },
   "summary": {
-    "listened": "在网易云音乐听了{artist_name}的《{track_name}》（{album_name}），播放了{duration_min}分钟",
-    "listened_with_alias": "在网易云音乐听了{artist_name}的《{track_name}》（{alias}），播放了{duration_min}分钟",
-    "listened_no_album": "在网易云音乐听了{artist_name}的《{track_name}》，播放了{duration_min}分钟",
-    "listened_no_artist": "在网易云音乐听了《{track_name}》，播放了{duration_min}分钟"
+    "listened": "网易云听歌更新 · {artist_name}的《{track_name}》（{album_name}），缓存时长{duration_min}分钟",
+    "listened_with_alias": "网易云听歌更新 · {artist_name}的《{track_name}》（{alias}），缓存时长{duration_min}分钟",
+    "listened_no_album": "网易云听歌更新 · {artist_name}的《{track_name}》，缓存时长{duration_min}分钟",
+    "listened_no_artist": "网易云听歌更新 · 《{track_name}》，缓存时长{duration_min}分钟"
   },
   "summary_features": {
     "genre_coverage": "曲风标签覆盖了 {tagged_events}/{total_events} 条听歌事件。",

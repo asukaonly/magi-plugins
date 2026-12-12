@@ -89,7 +89,7 @@ def test_netease_marks_has_more_when_limit_is_full() -> None:
     )
 
     assert result.stats["has_more"] is True
-    assert result.next_cursor == "1710000002"
+    assert result.next_cursor == "1710000002000:track-2"
 
 
 def test_netease_initial_sync_advances_cursor_when_items_are_read() -> None:
@@ -113,7 +113,7 @@ def test_netease_initial_sync_advances_cursor_when_items_are_read() -> None:
         )
     )
 
-    assert result.next_cursor == "1710000002"
+    assert result.next_cursor == "1710000002000:track-2"
 
 
 def test_netease_prepares_plugin_owned_temp_storage_before_collection() -> None:

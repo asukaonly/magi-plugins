@@ -11,7 +11,7 @@
     "entries": {
       "netease_music": {
         "display_name": "NetEase Cloud Music",
-        "description": "Local NetEase Cloud Music listening history."
+        "description": "Imports the latest cached listening update per track. Individual plays cannot be reconstructed."
       }
     },
     "fields": {
@@ -37,7 +37,7 @@
       },
       "tag_strategy": {
         "label": "Genre Tag Source",
-        "description": "How genre or style tags are added to listened tracks."
+        "description": "Choosing Last.fm sends permitted artist and track names to Last.fm for tag lookup."
       },
       "lastfm_api_key": {
         "label": "Last.fm API Key",
@@ -80,7 +80,7 @@
     },
     "activation": {
       "title": "Enable NetEase Cloud Music",
-      "description": "NetEase Cloud Music history reveals your listening habits. Choose how the first sync should seed the timeline before this source starts running.",
+      "description": "Imports the latest cached listening update per track. Individual plays cannot be reconstructed.",
       "confirm_label": "Enable source",
       "cancel_label": "Not now"
     }
@@ -97,10 +97,10 @@
     }
   },
   "summary": {
-    "listened": "Listened to 《{track_name}》 by {artist_name} (album: {album_name}) on NetEase Cloud Music for {duration_min} min",
-    "listened_with_alias": "Listened to 《{track_name}》 by {artist_name} ({alias}) on NetEase Cloud Music for {duration_min} min",
-    "listened_no_album": "Listened to 《{track_name}》 by {artist_name} on NetEase Cloud Music for {duration_min} min",
-    "listened_no_artist": "Listened to 《{track_name}》 on NetEase Cloud Music for {duration_min} min"
+    "listened": "Listening update for 《{track_name}》 by {artist_name} (album: {album_name}) on NetEase Cloud Music, cached duration {duration_min} min",
+    "listened_with_alias": "Listening update for 《{track_name}》 by {artist_name} ({alias}) on NetEase Cloud Music, cached duration {duration_min} min",
+    "listened_no_album": "Listening update for 《{track_name}》 by {artist_name} on NetEase Cloud Music, cached duration {duration_min} min",
+    "listened_no_artist": "Listening update for 《{track_name}》 on NetEase Cloud Music, cached duration {duration_min} min"
   },
   "summary_features": {
     "genre_coverage": "Genre tags appeared on {tagged_events} of {total_events} listening events.",
