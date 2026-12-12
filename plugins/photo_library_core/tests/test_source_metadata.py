@@ -32,6 +32,7 @@ def test_build_output_includes_photo_source_facets() -> None:
     output = asyncio.run(
         source.build_output(
             {
+                "asset_local_id": "asset-1",
                 "session_key": "2026-02-01:tokyo",
                 "date": "2026-02-01",
                 "weekday_index": 6,

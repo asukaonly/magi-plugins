@@ -35,7 +35,7 @@ class _RuntimePaths:
 class _AppleReader:
     def scan_library(self, photos_library_path: str, *, limit: int, min_modified_at: float, **kwargs):
         assert photos_library_path == "/Photos Library.photoslibrary"
-        assert limit >= 1000
+        assert limit == 200
         assert min_modified_at == 0.0
         item = {
             "asset_local_id": "apple-photos:UUID-1",
@@ -129,7 +129,6 @@ def test_apple_photos_mode_does_not_require_source_paths() -> None:
         photos_library_path="/Photos Library.photoslibrary",
         apple_reader=_AppleReader(),
         analysis_features=[],
-        settle_window_seconds=0,
     )
 
     result = asyncio.run(
@@ -167,7 +166,6 @@ def test_apple_photos_place_name_wins_over_geocode(monkeypatch) -> None:
         photos_library_path="/Photos Library.photoslibrary",
         apple_reader=_AppleReader(),
         analysis_features=["geocode"],
-        settle_window_seconds=0,
     )
     monkeypatch.setattr(
         mod,
@@ -215,7 +213,6 @@ def test_apple_photos_mode_auto_locates_library_when_path_is_unset() -> None:
         photos_library_path="",
         apple_reader=_AutoLocateAppleReader(),
         analysis_features=[],
-        settle_window_seconds=0,
     )
 
     result = asyncio.run(
@@ -253,7 +250,6 @@ def test_apple_photos_initial_backfill_pages_by_capture_time() -> None:
         photos_library_path="/Photos Library.photoslibrary",
         apple_reader=apple_reader,
         analysis_features=[],
-        settle_window_seconds=0,
     )
 
     result = asyncio.run(
@@ -283,7 +279,8 @@ def test_apple_photos_initial_backfill_pages_by_capture_time() -> None:
     assert result.stats["cursor_kind"] == "opaque"
     cursor = json.loads(result.next_cursor or "")
     assert cursor["mode"] == "backfill"
-    assert cursor["capture_before"] == 1_710_000_000.0
+    assert cursor["after"][0] == -1_710_000_000.0
+    assert len(cursor["after"][1]) == 64
     assert apple_reader.calls[0]["order_by"] == "capture_timestamp"
 
 
@@ -296,7 +293,6 @@ def test_apple_photos_custom_range_backfill_uses_capture_bounds() -> None:
         photos_library_path="/Photos Library.photoslibrary",
         apple_reader=apple_reader,
         analysis_features=[],
-        settle_window_seconds=0,
     )
 
     result = asyncio.run(
@@ -335,6 +331,28 @@ def test_apple_photos_custom_range_backfill_uses_capture_bounds() -> None:
 
 def test_apple_photos_rejects_old_timestamp_cursor() -> None:
     import pytest
-    from photo_library_core.source import _decode_apple_photos_cursor
-    with pytest.raises(ValueError, match="Unsupported Apple Photos"):
-        _decode_apple_photos_cursor("1710000000")
+    from photo_library_core.progress import decode_progress
+    with pytest.raises(ValueError, match="Unsupported photo scan"):
+        decode_progress("1710000000")
+
+
+def test_apple_library_failure_is_not_a_successful_empty_scan() -> None:
+    import pytest
+
+    mod = _load_source_module()
+
+    class FailingReader:
+        def scan_library(self, *_args, **_kwargs):
+            raise PermissionError("Library unavailable")
+
+    source = mod.PhotoLibraryTimelineSource(
+        source_type="photo_library_apple_photos",
+        source_mode="apple_photos",
+        apple_reader=FailingReader(),
+    )
+    with pytest.raises(PermissionError, match="Library unavailable"):
+        asyncio.run(source.collect_items(mod.SourceSyncContext(
+            connection_id="test-connection", source_type=source.source_type, manual=True,
+            last_cursor=json.dumps({"mode": "incremental", "version": 2, "modified_since": 42}),
+            last_success_at=42, limit=200, runtime_paths=_RuntimePaths(), plugin_settings={},
+        )))

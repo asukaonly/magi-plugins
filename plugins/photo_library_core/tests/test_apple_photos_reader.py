@@ -214,3 +214,20 @@ def test_resolve_asset_refs_uses_uuid_lookup(tmp_path: Path) -> None:
 
     assert [item["path"] for item in resolved] == [str(photo_file)]
     assert missing == ["apple-photos:missing"]
+
+
+def test_identical_capture_times_page_by_asset_not_burst(tmp_path: Path) -> None:
+    mod = _load_reader_module()
+    photos = []
+    for i in range(3):
+        path = tmp_path / f"{i}.HEIC"
+        path.write_bytes(b"photos")
+        photos.append(_fake_photo(path, uuid=f"id-{i}"))
+    reader = mod.ApplePhotosReader(photosdb_factory=lambda _: _FakePhotosDB(photos))
+    options = {"limit": 2, "order_by": "capture_timestamp", "descending": True}
+    first = reader.scan_library("", **options)
+    assert len(first.items) == 2 and first.has_more
+    after = mod.photo_position(first.items[-1], newest_first=True)
+    second = reader.scan_library("", after=after, **options)
+    assert len(second.items) == 1 and not second.has_more
+    assert len({item["asset_local_id"] for item in first.items + second.items}) == 3

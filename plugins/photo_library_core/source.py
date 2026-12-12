@@ -1,17 +1,11 @@
-"""Timeline source shared by local and Apple photo plugins.
-
-Emits one L1 event per *photo session* 鈥?a coherent shooting activity
-defined by (local date, device, geo cell) with cross-midnight merging.
-Per-photo records are not surfaced individually: a typical user shoots
-hundreds of photos that compress into a handful of memorable sessions,
-and that is the unit the memory layer should index.
-"""
+"""Keep each photo as evidence. Session grouping belongs to the timeline."""
 
 from __future__ import annotations
 
-from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch
+from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch, SourceCoverage, SourceCoverageScope
 
 import asyncio
+import hashlib
 import json
 import time as _time
 from pathlib import Path
@@ -32,7 +26,6 @@ from .geocoder import batch_lookup as _geo_batch_lookup, format_location
 from .apple_photos_reader import (
     DEFAULT_PHOTOS_LIBRARY_PATH,
     ApplePhotosReader,
-    ApplePhotosReaderError,
 )
 from .file_index import FileIndexCache
 from .locale_data import get_locale_map
@@ -44,91 +37,19 @@ from .normalizers import (
     build_session_source_facets,
 )
 from .reader import PhotoLibraryReader
+from .progress import capture_bounds, decode_progress, in_scope, photo_position
 from .sessions import aggregate_sessions
-
-# Sessions with no new captures within this window are emitted to L1.
-# Younger sessions are deferred so each session is written exactly once
-# with its full content; the host owns versioned ingestion receipts.
-_DEFAULT_SETTLE_WINDOW_SECONDS = 4 * 3600
-_APPLE_PHOTOS_CURSOR_VERSION = 1
-
-
-def _float_value(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _decode_apple_photos_cursor(raw_cursor: str | None) -> dict[str, Any]:
-    if not raw_cursor:
-        return {
-            "version": _APPLE_PHOTOS_CURSOR_VERSION,
-            "mode": "backfill",
-            "capture_before": None,
-            "modified_since": 0.0,
-        }
-    data = json.loads(raw_cursor)
-    if not isinstance(data, dict) or data.get("version") != _APPLE_PHOTOS_CURSOR_VERSION:
-        raise ValueError("Unsupported Apple Photos source cursor")
-    mode = data.get("mode")
-    if mode not in {"backfill", "incremental"}:
-        raise ValueError("Invalid Apple Photos source cursor mode")
-    capture_before = data.get("capture_before")
-    return {
-        "version": _APPLE_PHOTOS_CURSOR_VERSION,
-        "mode": mode,
-        "capture_before": _float_value(capture_before) if capture_before is not None else None,
-        "modified_since": _float_value(data.get("modified_since")),
-    }
-
-
-def _encode_apple_photos_cursor(
-    *,
-    mode: str,
-    capture_before: float | None,
-    modified_since: float,
-) -> str:
-    payload: dict[str, Any] = {
-        "version": _APPLE_PHOTOS_CURSOR_VERSION,
-        "mode": mode,
-        "modified_since": float(modified_since),
-    }
-    if capture_before is not None:
-        payload["capture_before"] = float(capture_before)
-    return json.dumps(payload, separators=(",", ":"), sort_keys=True)
-
-
-def _parse_local_date_start(value: Any) -> float | None:
-    normalized = str(value or "").strip()
-    if not normalized:
-        return None
-    try:
-        parsed = _time.strptime(normalized, "%Y-%m-%d")
-    except (TypeError, ValueError):
-        return None
-    return float(_time.mktime(parsed))
-
-
-def _resolve_custom_capture_bounds(source_settings: dict[str, Any]) -> tuple[float | None, float | None]:
-    if str(source_settings.get("initial_sync_policy") or "") != "custom_range":
-        return None, None
-    start_ts = _parse_local_date_start(source_settings.get("initial_sync_start_date"))
-    end_ts = _parse_local_date_start(source_settings.get("initial_sync_end_date"))
-    if start_ts is None or end_ts is None or end_ts < start_ts:
-        return None, None
-    return start_ts, end_ts + 24 * 60 * 60
 
 
 class PhotoLibraryTimelineSource(Source):
-    """Pull-sync source that aggregates a local photo directory into sessions."""
+    """Enforce capture-time selection before preparing each photo for display."""
 
     source_id = "timeline.photo_library"
     display_name = "Photo Library"
     source_type = "photo_library"
     polling_mode = "interval"
     default_interval = 60
-    update_key_fields = ("session_key",)
+    update_key_fields = ("asset_local_id", "first_capture_ts")
     relation_edge_whitelist = ("OWNS", "VISITED")
     supports_pull_sync = True
 
@@ -147,7 +68,6 @@ class PhotoLibraryTimelineSource(Source):
         max_items_per_sync: int = 200,
         analysis_features: list[str] | None = None,
         exclude_patterns: list[str] | None = None,
-        settle_window_seconds: float = _DEFAULT_SETTLE_WINDOW_SECONDS,
         reader: PhotoLibraryReader | None = None,
         apple_reader: ApplePhotosReader | None = None,
         source_id: str | None = None,
@@ -167,7 +87,6 @@ class PhotoLibraryTimelineSource(Source):
         self.max_items_per_sync = max_items_per_sync
         self.analysis_features = analysis_features or ["exif"]
         self.exclude_patterns = exclude_patterns or []
-        self.settle_window_seconds = settle_window_seconds
         self._reader = reader or PhotoLibraryReader()
         self._apple_reader = apple_reader or ApplePhotosReader()
         self._operation_lock = asyncio.Lock()
@@ -181,15 +100,18 @@ class PhotoLibraryTimelineSource(Source):
                 await asyncio.to_thread(current_index.close)
             self._reader._file_index = None
 
-            cache_dir = context.runtime_paths.plugin_cache_dir(self.source_type)
+            cache_dir = context.runtime_paths.plugin_cache_dir(context.plugin_id)
             await asyncio.to_thread(FileIndexCache(cache_dir).clear_user_content)
 
     # ------------------------------------------------------------------
     # Identity & dedup
     # ------------------------------------------------------------------
 
-    def source_item_identity(self, item: dict[str, Any]) -> str:
-        return str(item.get("session_key") or "session:unknown")
+    def source_item_version_fingerprint(self, item: dict[str, Any]) -> str:
+        # Recopying a file with a different mtime is not a new capture.
+        return super().source_item_version_fingerprint({
+            key: value for key, value in item.items() if key != "max_modified_at"
+        })
 
 
     # ------------------------------------------------------------------
@@ -226,151 +148,73 @@ class PhotoLibraryTimelineSource(Source):
             if isinstance(context.plugin_settings.get("sources", {}), dict)
             else {}
         )
-        source_mode = str(
-            source_settings.get("source_mode", self.source_mode) or "directory"
-        ).strip()
-        if source_mode not in {"directory", "apple_photos"}:
-            source_mode = "directory"
-
-        # Resolve source paths: prefer settings list, fall back to instance.
-        source_paths: list[str] = []
-        raw_paths = source_settings.get("source_paths")
-        if isinstance(raw_paths, list):
-            source_paths = [str(p) for p in raw_paths if p]
-        if not source_paths:
-            source_paths = list(self.source_paths)
-
-        if source_mode == "directory" and not source_paths:
-            return SourceChangeBatch(
-                changes=[],
-                stats={"count": 0, "error": "source_paths not configured"},
-            )
-
-        raw_excludes = source_settings.get("exclude_patterns")
-        exclude_patterns = (
-            [str(p) for p in raw_excludes if p]
-            if isinstance(raw_excludes, list)
-            else list(self.exclude_patterns)
-        )
-
-        # The directory cursor stores the max modified_at of photos that have
-        # already contributed to a settled session. Apple Photos uses an opaque
-        # cursor during capture-time history backfill, then switches back to a
-        # modified_at-based incremental cursor.
+        source_mode = self.source_mode
+        if source_settings.get("source_mode", source_mode) != source_mode:
+            raise ValueError("Photo source mode does not match this connection")
+        progress = decode_progress(context.last_cursor)
         now_ts = _time.time()
-        custom_capture_after, custom_capture_before = _resolve_custom_capture_bounds(source_settings)
-        apple_custom_backfill = bool(
-            source_mode == "apple_photos"
-            and custom_capture_after is not None
-            and custom_capture_before is not None
-        )
-        apple_cursor = (
-            _decode_apple_photos_cursor(context.last_cursor)
-            if source_mode == "apple_photos"
-            else None
-        )
-        apple_backfill = bool(
-            source_mode == "apple_photos"
-            and apple_cursor is not None
-            and (apple_cursor.get("mode") == "backfill" or apple_custom_backfill)
-        )
-        last_cursor = 0.0
-        if source_mode == "apple_photos" and apple_cursor is not None:
-            last_cursor = _float_value(apple_cursor.get("modified_since"))
-        elif context.last_cursor:
-            last_cursor = _float_value(context.last_cursor)
-        look_back = now_ts - self.settle_window_seconds * 2
-        min_modified_at = max(0.0, min(last_cursor, look_back))
-
-        # The reader's per-scan limit caps photos, not sessions.
-        photo_limit = max(self.max_items_per_sync, 1000)
-
-        analysis_features = list(source_settings.get("analysis_features", self.analysis_features))
-
-        all_photos: list[dict[str, Any]] = []
-        total_scanned = 0
-        total_errors = 0
-        source_has_more = False
-        source_error = ""
-
+        start, end = capture_bounds(source_settings, progress, now_ts)
+        backfill = progress["mode"] == "backfill"
+        newest_first = source_mode == "apple_photos" and backfill
+        after = tuple(progress["after"]) if "after" in progress else None
+        min_modified_at = float(progress.get("modified_since", 0))
+        limit = max(1, min(self.max_items_per_sync, context.limit))
+        scan_options = {
+            "limit": limit,
+            "min_modified_at": min_modified_at,
+            "after": after,
+            "capture_after": start,
+            "capture_before": end,
+        }
+        analysis_features = source_settings.get("analysis_features", self.analysis_features)
+        scans = []
         if source_mode == "apple_photos":
-            photos_library_path = str(
-                source_settings.get("photos_library_path", self.photos_library_path) or ""
-            ).strip()
-            apple_capture_before = (
-                apple_cursor.get("capture_before")
-                if apple_backfill and apple_cursor is not None
-                else None
+            path = source_settings.get("photos_library_path", self.photos_library_path)
+            result = await asyncio.to_thread(
+                self._apple_reader.scan_library, path,
+                order_by="capture_timestamp" if newest_first else "modified_at",
+                descending=newest_first, **scan_options,
             )
-            if apple_custom_backfill and custom_capture_before is not None:
-                if apple_capture_before is None:
-                    apple_capture_before = custom_capture_before
-                else:
-                    apple_capture_before = min(float(apple_capture_before), custom_capture_before)
-            try:
-                result = await asyncio.to_thread(
-                    self._apple_reader.scan_library,
-                    photos_library_path,
-                    limit=photo_limit,
-                    min_modified_at=0.0 if apple_backfill else min_modified_at,
-                    capture_after=custom_capture_after if apple_custom_backfill else None,
-                    capture_before=apple_capture_before,
-                    order_by="capture_timestamp" if apple_backfill else "modified_at",
-                    descending=apple_backfill,
-                )
-                total_scanned += result.total_scanned
-                total_errors += result.errors
-                source_has_more = source_has_more or bool(getattr(result, "has_more", False))
-                all_photos.extend(result.items)
-            except ApplePhotosReaderError as exc:
-                source_error = str(exc)
+            scans.append((None, result))
         else:
-            file_index: FileIndexCache | None = None
-            if "exif" in analysis_features:
-                try:
-                    cache_dir = context.runtime_paths.plugin_cache_dir(self.source_type)
-                    file_index = FileIndexCache(cache_dir)
-                except Exception:
-                    file_index = None
-            if file_index is not None:
-                self._reader._file_index = file_index
-
-            for src in source_paths:
+            paths = source_settings.get("source_paths", self.source_paths)
+            if not isinstance(paths, list) or not paths or not all(
+                isinstance(path, str) and path.strip() for path in paths
+            ):
+                raise ValueError("Select photo directories before syncing")
+            # Never populate an EXIF cache before host authorization.
+            for path in dict.fromkeys(paths):
+                root = Path(path).expanduser().resolve()
                 result = await asyncio.to_thread(
-                    self._reader.scan_directory,
-                    src,
-                    limit=photo_limit,
-                    min_modified_at=min_modified_at,
-                    exclude_patterns=exclude_patterns,
-                    analysis_features=analysis_features,
+                    self._reader.scan_directory, str(root),
+                    exclude_patterns=source_settings.get("exclude_patterns", self.exclude_patterns),
+                    analysis_features=analysis_features, **scan_options,
                 )
-                total_scanned += result.total_scanned
-                total_errors += result.errors
-                source_has_more = source_has_more or bool(getattr(result, "has_more", False))
+                scans.append((root, result))
 
-                allowed_root = Path(src).expanduser().resolve()
-                for item in result.items:
-                    item_path = Path(str(item.get("path", ""))).resolve()
-                    if allowed_root in {item_path, *item_path.parents}:
-                        all_photos.append(item)
+        photos = {}
+        has_more = False
+        total_scanned = 0
+        for root, result in scans:
+            if result.errors:
+                raise OSError("Some photo assets could not be read")
+            total_scanned += result.total_scanned
+            has_more |= result.has_more
+            for photo in result.items:
+                if root is not None and root not in Path(photo["path"]).resolve().parents:
+                    raise PermissionError("Photo is outside the selected directories")
+                key = photo_position(photo, newest_first=newest_first)
+                if (after is None or key > after) and in_scope(photo, start, end):
+                    photos[key] = photo
+        has_more |= len(photos) > limit
+        keys = sorted(photos)[:limit]
+        if has_more and not keys:
+            raise RuntimeError("Photo scan made no progress")
+        all_photos = [photos[key] for key in keys]
 
-        if source_error:
-            return SourceChangeBatch(
-                changes=[],
-                stats={
-                    "count": 0,
-                    "photos_seen": 0,
-                    "total_scanned": total_scanned,
-                    "errors": total_errors + 1,
-                    "source_mode": source_mode,
-                    "error": source_error,
-                },
-            )
-
-        # Reverse-geocode before session aggregation so location_name
-        # participates in the session's representative pick.
+        # Reverse-geocode only accepted assets on the current page.
         if "geocode" in analysis_features and all_photos:
-            cache_dir = context.runtime_paths.plugin_cache_dir(self.source_type)
+            cache_dir = context.runtime_paths.plugin_cache_dir(self.plugin_id)
             locale_map = get_locale_map(str(context.plugin_settings.get("locale", "")))
             coords = [
                 (float(p["latitude"]), float(p["longitude"]))
@@ -395,97 +239,55 @@ class PhotoLibraryTimelineSource(Source):
                         all_photos[idx]["location_source"] = "geocode"
                         all_photos[idx]["location_country"] = geo.country_code
 
-        sessions, max_settled_mtime = aggregate_sessions(
-            all_photos,
-            now_ts=now_ts,
-            settle_window_seconds=self.settle_window_seconds,
-        )
-        if apple_backfill:
-            sessions.sort(key=lambda s: float(s.get("first_capture_ts") or 0.0), reverse=True)
+        changes = []
+        high = float(progress.get("high", min_modified_at))
+        for photo in all_photos:
+            timestamp = float(photo["capture_timestamp"])
+            sessions, _ = aggregate_sessions(
+                [photo], now_ts=max(now_ts, timestamp), settle_window_seconds=0,
+            )
+            item = sessions[0]
+            item.update({
+                "asset_local_id": photo["asset_local_id"],
+                "capture_time_source": photo.get("capture_time_source", "unknown"),
+                "member_paths": [photo["path"]],
+            })
+            changes.append(SourceChange(
+                object_id=self.source_item_identity(item),
+                version=self.source_item_version_fingerprint(item),
+                occurred_at=timestamp,
+                payload=item,
+            ))
+            high = max(high, float(photo["modified_at"]))
 
-        # Cap emission per sync to keep individual L2 batches manageable.
-        sessions_capped = False
-        if len(sessions) > self.max_items_per_sync:
-            sessions_capped = True
-            sessions = sessions[: self.max_items_per_sync]
-            max_settled_mtime = max(float(s.get("max_modified_at") or 0.0) for s in sessions)
-
-        # Cursor only advances past photos that contributed to an emitted
-        # session. Unsettled recent photos stay within the look-back window.
-        next_cursor = context.last_cursor
-        watermark_ts = context.last_success_at
-        max_seen_mtime = max(
-            [last_cursor] + [float(p.get("modified_at") or 0.0) for p in all_photos]
-        )
-        has_more = bool(source_has_more or sessions_capped)
-        if source_mode == "apple_photos" and apple_cursor is not None:
-            if apple_backfill:
-                capture_candidates = [
-                    float(s.get("first_capture_ts") or 0.0)
-                    for s in sessions
-                    if float(s.get("first_capture_ts") or 0.0) > 0
-                ]
-                if not capture_candidates:
-                    capture_candidates = [
-                        float(p.get("capture_timestamp") or 0.0)
-                        for p in all_photos
-                        if float(p.get("capture_timestamp") or 0.0) > 0
-                    ]
-                capture_before = min(capture_candidates) if capture_candidates else None
-                can_continue_backfill = has_more and capture_before is not None
-                if (
-                    can_continue_backfill
-                    and apple_custom_backfill
-                    and custom_capture_after is not None
-                    and capture_before <= custom_capture_after
-                ):
-                    can_continue_backfill = False
-                if can_continue_backfill and capture_before is not None:
-                    next_cursor = _encode_apple_photos_cursor(
-                        mode="backfill",
-                        capture_before=capture_before,
-                        modified_since=max_seen_mtime,
-                    )
-                    watermark_ts = max_seen_mtime or context.last_success_at
-                else:
-                    modified_since = max(max_seen_mtime, max_settled_mtime, now_ts)
-                    next_cursor = _encode_apple_photos_cursor(
-                        mode="incremental",
-                        capture_before=None,
-                        modified_since=modified_since,
-                    )
-                    watermark_ts = modified_since
-            else:
-                modified_since = max(max_seen_mtime, max_settled_mtime)
-                if modified_since > 0:
-                    next_cursor = _encode_apple_photos_cursor(
-                        mode="incremental",
-                        capture_before=None,
-                        modified_since=modified_since,
-                    )
-                    watermark_ts = modified_since
-        elif max_settled_mtime > 0:
-            next_cursor = str(max_settled_mtime)
-            watermark_ts = max_settled_mtime
-
-        stats: dict[str, Any] = {
-            "count": len(sessions),
-            "photos_seen": len(all_photos),
-            "total_scanned": total_scanned,
-            "errors": total_errors,
-            "source_mode": source_mode,
-            "has_more": has_more,
+        # Never move the incremental lower bound until all pages in this
+        # scan have drained, including ties in sibling source directories.
+        next_progress = {
+            "version": 2,
+            "mode": progress["mode"] if has_more else "incremental",
+            "modified_since": min_modified_at if has_more else high,
+            "start": start,
         }
-        if source_mode == "apple_photos":
-            stats["cursor_kind"] = "opaque"
-            stats["sync_phase"] = "backfill" if apple_backfill else "incremental"
+        if has_more:
+            next_progress.update({"after": keys[-1], "high": high})
 
         return SourceChangeBatch(
-            changes=[SourceChange(object_id=self.source_item_identity(item), version=self.source_item_version_fingerprint(item), payload=item) for item in sessions],
-            next_cursor=next_cursor,
-            watermark_ts=watermark_ts,
+            changes=changes,
+            next_cursor=json.dumps(next_progress, separators=(",", ":"), sort_keys=True),
+            watermark_ts=high or context.last_success_at,
             complete=not has_more,
-            stats=stats,
+            coverage=SourceCoverage(
+                checked_at=now_ts,
+                scope=SourceCoverageScope(start=start, end=end),
+                completeness="partial",
+                gaps=["eligible_local_assets_only"] + (["more_photos"] if has_more else []),
+            ),
+            stats={
+                "count": len(changes), "photos_seen": len(all_photos),
+                "total_scanned": total_scanned, "errors": 0,
+                "source_mode": source_mode, "has_more": has_more,
+                "cursor_kind": "opaque", "sync_phase": progress["mode"],
+            },
         )
 
     # ------------------------------------------------------------------
@@ -571,6 +373,11 @@ class PhotoLibraryTimelineSource(Source):
         provenance: dict[str, Any] = {
             "source_id": self.source_id,
             "session_key": str(item.get("session_key") or ""),
+            "timeline_group": {
+                "key": hashlib.sha256(item["session_key"].encode()).hexdigest(),
+                "gap_seconds": 90000,
+            },
+            "capture_time_source": item.get("capture_time_source", "unknown"),
             "date": date,
             "weekday_index": weekday_index if 0 <= weekday_index <= 6 else None,
             "time_of_day": time_of_day_key,
@@ -596,7 +403,7 @@ class PhotoLibraryTimelineSource(Source):
         }
 
         return self._build_output(
-            source_item_id=str(item.get("session_key") or ""),
+            source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(
                     code="photos",

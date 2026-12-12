@@ -89,6 +89,10 @@
       "package_sha256": "dd35c873ca876822cbe1bd47b7cb7946d74646ca3d1308030c70a15ebf3eaa01",
       "executable_paths": []
     },
+    "apple-photos@0.3.9": {
+      "package_sha256": "73fd75c7bd3b4d3e56df77b03e43a5d8277558a02b56623c284f8fb5cbb28d71",
+      "executable_paths": []
+    },
     "browser_history_core@0.1.1": {
       "package_sha256": "6dd5ca7debe5f7e76414abb0f33b863e00e2412fc77c02cdbb549ca9b9e1d24a",
       "executable_paths": []
@@ -537,6 +541,10 @@
       "package_sha256": "bd4083527d3aff03c052fce155a70d4e5751d93e4820bb4428d312ee86e48d93",
       "executable_paths": []
     },
+    "local-photos@0.3.10": {
+      "package_sha256": "be9e3135ece0fa9ae7fe8ad4aa966189dba05d112e9380b35bd409fd99a6b1b6",
+      "executable_paths": []
+    },
     "local-photos@0.3.2": {
       "package_sha256": "bd63ed581c04fa2614b1bbff009ae25e13f2f1376fd07a67695372adc8bf2c7b",
       "executable_paths": []
@@ -687,6 +695,10 @@
     },
     "photo_library_core@0.3.3": {
       "package_sha256": "4430e7db57f3f2aac353c3731933e46790569aea04fa126dc742ed0feeeb7e05",
+      "executable_paths": []
+    },
+    "photo_library_core@0.3.4": {
+      "package_sha256": "783d8502ccdb4f5d36a409b6a808d9f814d4d2a41bf826cae2ec4a5c98767d75",
       "executable_paths": []
     },
     "safari-history@0.1.2": {

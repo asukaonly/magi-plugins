@@ -10,7 +10,7 @@ id = "apple-photos"
 name = "Apple Photos"
 name_i18n = { "zh-CN" = "Apple Photos" }
 icon = "asset:assets/icon.svg"
-version = "0.3.8"
+version = "0.3.9"
 description = "Photo capture dates and locations"
 description_i18n = { "zh-CN" = "照片的拍摄时间和地点" }
 author = "Magi Team"
@@ -243,17 +243,6 @@ section = "advanced_settings"
 surface = "timeline"
 order = 14
 placeholder = "~/Pictures/Photos Library.photoslibrary"
-
-[[plugin.settings_fields]]
-key = "sources.photo_library_apple_photos.settle_window_hours"
-type = "number"
-label = "Session Settle Window (hours)"
-description = "A photo session is emitted only after no new photos arrive for this many hours."
-default = 4
-required = false
-section = "advanced_settings"
-surface = "timeline"
-order = 50
 
 [[plugin.settings_fields]]
 key = "sources.photo_library_apple_photos.source_mode"

@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .progress import Position, in_scope, position
+
 if TYPE_CHECKING:
     from .file_index import FileIndexCache
 
@@ -632,76 +634,8 @@ def _has_retrievable_signal(item: dict[str, Any]) -> bool:
     return has_make_model and has_shot_param
 
 
-def _collapse_bursts(
-    items: list[dict[str, Any]],
-    *,
-    time_window: float = 60.0,
-    gps_window_m: float = 100.0,
-) -> list[dict[str, Any]]:
-    """Collapse burst sequences into a single representative item.
-
-    A burst is a run of photos taken with the same camera within
-    ``time_window`` seconds and ``gps_window_m`` meters of each other.
-    The representative is the first item; ``burst_count`` counts the run.
-    """
-    if not items:
-        return items
-
-    sorted_items = sorted(
-        items,
-        key=lambda it: (
-            f"{it.get('camera_make', '')}|{it.get('camera_model', '')}",
-            float(it.get("capture_timestamp") or 0.0),
-        ),
-    )
-
-    # ~1 degree latitude ≈ 111_000 m. We treat 1 degree longitude the same
-    # for cheap clustering — burst windows are tiny and exact distance is
-    # not worth the cosine cost here.
-    gps_window_deg = gps_window_m / 111_000.0
-
-    collapsed: list[dict[str, Any]] = []
-    rep: dict[str, Any] | None = None
-    burst_count = 1
-    for it in sorted_items:
-        camera_key = (it.get("camera_make", ""), it.get("camera_model", ""))
-        ts = float(it.get("capture_timestamp") or 0.0)
-        lat = it.get("latitude")
-        lon = it.get("longitude")
-        if rep is None:
-            rep = it
-            burst_count = 1
-            continue
-        rep_camera = (rep.get("camera_make", ""), rep.get("camera_model", ""))
-        rep_ts = float(rep.get("capture_timestamp") or 0.0)
-        rep_lat = rep.get("latitude")
-        rep_lon = rep.get("longitude")
-
-        same_camera = camera_key == rep_camera and any(camera_key)
-        time_close = abs(ts - rep_ts) <= time_window
-        if rep_lat is None or lat is None:
-            gps_close = rep_lat is None and lat is None
-        else:
-            gps_close = (
-                abs(float(lat) - float(rep_lat)) <= gps_window_deg
-                and abs(float(lon) - float(rep_lon)) <= gps_window_deg
-            )
-
-        if same_camera and time_close and gps_close:
-            burst_count += 1
-            continue
-
-        if burst_count > 1:
-            rep["burst_count"] = burst_count
-        collapsed.append(rep)
-        rep = it
-        burst_count = 1
-
-    if rep is not None:
-        if burst_count > 1:
-            rep["burst_count"] = burst_count
-        collapsed.append(rep)
-    return collapsed
+def _scan_error(_: OSError) -> None:
+    raise PermissionError("Cannot read a selected photo directory") from None
 
 
 class PhotoLibraryReader:
@@ -722,6 +656,9 @@ class PhotoLibraryReader:
         *,
         limit: int = 500,
         min_modified_at: float = 0.0,
+        after: Position | None = None,
+        capture_after: float | None = None,
+        capture_before: float | None = None,
         exclude_patterns: list[str] | None = None,
         analysis_features: list[str] | None = None,
     ) -> ScanResult:
@@ -737,7 +674,7 @@ class PhotoLibraryReader:
         """
         root = Path(source_path).expanduser().resolve()
         if not root.is_dir():
-            return ScanResult()
+            raise FileNotFoundError("Selected photo directory is unavailable")
 
         compiled_excludes = exclude_patterns or []
         do_exif = analysis_features is None or "exif" in analysis_features
@@ -748,7 +685,10 @@ class PhotoLibraryReader:
         total = 0
         errors = 0
 
-        for dirpath, dirnames, filenames in os.walk(root):
+        # Sort cheap file metadata first. Directory traversal order cannot
+        # define the page boundary, and only one page needs EXIF extraction.
+        entries: list[tuple[Position, Path]] = []
+        for dirpath, dirnames, filenames in os.walk(root, onerror=_scan_error):
             # Prune excluded directories in-place so os.walk skips them
             if compiled_excludes:
                 rel_dir = os.path.relpath(dirpath, root)
@@ -767,86 +707,96 @@ class PhotoLibraryReader:
                 total += 1
                 filepath = Path(dirpath) / name
                 try:
-                    stat = filepath.stat()
-                    mtime = stat.st_mtime
-                    if mtime <= min_modified_at:
+                    if filepath.is_symlink() or not filepath.is_file():
                         continue
-                    fpath_str = str(filepath)
-
-                    # Try file index cache first
-                    cached_exif: dict[str, Any] | None = None
-                    if do_exif and self._file_index is not None:
-                        cached_exif = self._file_index.get(fpath_str, mtime, stat.st_size)
-
-                    fhash = _file_hash_quick(filepath)
-
-                    if cached_exif is not None:
-                        exif = cached_exif
-                    elif do_exif:
-                        exif = extract_exif(filepath)
-                        # Write-through to cache
-                        if self._file_index is not None:
-                            cache_entries.append((fpath_str, mtime, stat.st_size, fhash, exif, now))
-                    else:
-                        exif = {}
-
-                    capture_ts = _parse_exif_datetime(
-                        exif.get("datetime_original") or exif.get("datetime") or "",
-                        exif.get("offset_time_original", ""),
-                    )
-                    item: dict[str, Any] = {
-                        "asset_local_id": fhash or f"file:{name}",
-                        "path": fpath_str,
-                        "filename": name,
-                        "extension": ext,
-                        "file_size": stat.st_size,
-                        "file_hash": fhash,
-                        "modified_at": mtime,
-                        "capture_timestamp": capture_ts or mtime,
-                        "datetime_original": exif.get("datetime_original", ""),
-                        "camera_make": exif.get("camera_make", ""),
-                        "camera_model": exif.get("camera_model", ""),
-                        "lens_model": exif.get("lens_model", ""),
-                        "focal_length": exif.get("focal_length", ""),
-                        "aperture": exif.get("aperture", ""),
-                        "exposure_time": exif.get("exposure_time", ""),
-                        "iso": exif.get("iso", ""),
-                        "image_width": exif.get("image_width", 0),
-                        "image_height": exif.get("image_height", 0),
-                        "orientation": exif.get("orientation", 0),
-                        "latitude": exif.get("latitude"),
-                        "longitude": exif.get("longitude"),
-                        "altitude": exif.get("altitude"),
-                        "software": exif.get("software", ""),
-                    }
-                    # Skip screenshots entirely — no metadata value without OCR.
-                    if classify_image_type(item) == "screenshot":
+                    if _matches_any_pattern(str(filepath.relative_to(root)), compiled_excludes):
                         continue
-                    # Skip photos without any retrievable signal: require GPS or
-                    # a real camera identity (make+model with at least one
-                    # shooting parameter).
-                    if not _has_retrievable_signal(item):
-                        continue
-                    items.append(item)
-                    if len(items) >= limit:
-                        break
+                    mtime = filepath.stat().st_mtime
+                    key = position(mtime, str(filepath))
+                    if mtime > min_modified_at and (after is None or key > after):
+                        entries.append((key, filepath))
                 except OSError:
                     errors += 1
-            else:
-                # Inner loop completed without break — continue to next directory
-                continue
-            # Inner loop was broken (limit reached) — flush cache and return
-            if cache_entries and self._file_index is not None:
-                self._file_index.put_batch(cache_entries)
-            return ScanResult(
-                items=_collapse_bursts(items),
-                total_scanned=total,
-                errors=errors,
-                has_more=True,
-            )
 
-        # Flush any remaining cache entries
+        for (mtime, _), filepath in sorted(entries):
+            try:
+                stat = filepath.stat()
+                if filepath.is_symlink() or stat.st_mtime != mtime:
+                    raise OSError("Photo changed while scanning")
+                fpath_str = str(filepath)
+                name = filepath.name
+                ext = filepath.suffix.lower()
+
+                # Try file index cache first
+                cached_exif: dict[str, Any] | None = None
+                if do_exif and self._file_index is not None:
+                    cached_exif = self._file_index.get(fpath_str, mtime, stat.st_size)
+
+                fhash = _file_hash_quick(filepath)
+                if not fhash:
+                    raise OSError("Unable to read photo")
+
+                if cached_exif is not None:
+                    exif = cached_exif
+                elif do_exif:
+                    exif = extract_exif(filepath)
+                    # Write-through to cache
+                    if self._file_index is not None:
+                        cache_entries.append((fpath_str, mtime, stat.st_size, fhash, exif, now))
+                else:
+                    exif = {}
+
+                capture_ts = _parse_exif_datetime(
+                    exif.get("datetime_original") or exif.get("datetime") or "",
+                    exif.get("offset_time_original", ""),
+                )
+                item: dict[str, Any] = {
+                    "asset_local_id": fhash or f"file:{name}",
+                    "path": fpath_str,
+                    "filename": name,
+                    "extension": ext,
+                    "file_size": stat.st_size,
+                    "file_hash": fhash,
+                    "modified_at": mtime,
+                    "capture_timestamp": capture_ts or mtime,
+                    "capture_time_source": "exif" if capture_ts else "modified",
+                    "datetime_original": exif.get("datetime_original", ""),
+                    "camera_make": exif.get("camera_make", ""),
+                    "camera_model": exif.get("camera_model", ""),
+                    "lens_model": exif.get("lens_model", ""),
+                    "focal_length": exif.get("focal_length", ""),
+                    "aperture": exif.get("aperture", ""),
+                    "exposure_time": exif.get("exposure_time", ""),
+                    "iso": exif.get("iso", ""),
+                    "image_width": exif.get("image_width", 0),
+                    "image_height": exif.get("image_height", 0),
+                    "orientation": exif.get("orientation", 0),
+                    "latitude": exif.get("latitude"),
+                    "longitude": exif.get("longitude"),
+                    "altitude": exif.get("altitude"),
+                    "software": exif.get("software", ""),
+                }
+                # Skip screenshots entirely — no metadata value without OCR.
+                if classify_image_type(item) == "screenshot":
+                    continue
+                # Skip photos without any retrievable signal: require GPS or
+                # a real camera identity (make+model with at least one
+                # shooting parameter).
+                if not _has_retrievable_signal(item):
+                    continue
+                if not in_scope(item, capture_after, capture_before):
+                    continue
+                items.append(item)
+                if limit > 0 and len(items) > limit:
+                    break
+            except OSError:
+                errors += 1
+
         if cache_entries and self._file_index is not None:
             self._file_index.put_batch(cache_entries)
-
-        return ScanResult(items=_collapse_bursts(items), total_scanned=total, errors=errors)
+        return ScanResult(
+            items=items[:limit] if limit > 0 else items,
+            total_scanned=total,
+            errors=errors,
+            has_more=limit > 0 and len(items) > limit,
+        )

@@ -29,7 +29,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "photos_library_path": "",
     "max_items_per_sync": 200,
     "analysis_features": ["exif"],
-    "settle_window_hours": 4,
 }
 
 
@@ -102,13 +101,10 @@ def build_source_registration(
             settings.get("analysis_features", defaults["analysis_features"])
         ),
         exclude_patterns=exclude_patterns,
-        settle_window_seconds=float(
-            settings.get("settle_window_hours", defaults["settle_window_hours"])
-        )
-        * 3600.0,
     )
     metadata = {
         "source_type": source_type,
+        "backfill_scopes": ["last_7_days", "last_30_days", "custom", "full"],
         "default_settings": {
             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default
             for field in manifest.settings_fields

@@ -36,10 +36,6 @@
         "label": "Maximum Items Per Sync",
         "description": "Maximum number of photos processed in one sync."
       },
-      "settle_window_hours": {
-        "label": "Session Settle Window (hours)",
-        "description": "How long to wait after the last photo before a session is complete."
-      },
       "analysis_features": {
         "label": "Analysis Features",
         "description": "Photo metadata features to extract."

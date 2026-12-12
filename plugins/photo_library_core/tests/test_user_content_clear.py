@@ -66,7 +66,7 @@ def test_clear_deletes_photo_index_and_preserves_non_user_cache(
 ) -> None:
     runtime_paths = _RuntimePaths(tmp_path / "cache")
     source_type = "photo_library_directory"
-    cache_dir = runtime_paths.plugin_cache_dir(source_type)
+    cache_dir = runtime_paths.plugin_cache_dir("local-photos")
     cache_dir.mkdir(parents=True)
 
     source_dir = tmp_path / "source-photos"
@@ -145,7 +145,7 @@ def test_clear_deletes_photo_index_and_preserves_non_user_cache(
     for path, content in preserved_files.items():
         assert path.read_bytes() == content
     assert source_photo.read_bytes() == b"private photo bytes"
-    assert runtime_paths.requested_plugin_ids[-2:] == [source_type, source_type]
+    assert runtime_paths.requested_plugin_ids[-2:] == ["local-photos", "local-photos"]
     assert context.plugin_settings["sources"][source_type]["cursor"] == "source-cursor-42"
     assert (
         context.plugin_settings["sources"][source_type]["watermark_ts"]
@@ -218,7 +218,7 @@ def test_clear_missing_index_does_not_create_cache_directory(tmp_path: Path) -> 
     assert not cache_dir.exists()
 
 
-def test_clear_waits_for_scan_and_later_scan_rebuilds_index(tmp_path: Path) -> None:
+def test_clear_waits_for_scan_and_later_scan_keeps_private_index_absent(tmp_path: Path) -> None:
     runtime_paths = _RuntimePaths(tmp_path / "cache")
     source_type = "photo_library_directory"
     source_dir = tmp_path / "source"
@@ -236,18 +236,7 @@ def test_clear_waits_for_scan_and_later_scan_rebuilds_index(tmp_path: Path) -> N
             if self.calls == 1:
                 scan_started.set()
                 assert release_scan.wait(timeout=2)
-                cache_key = "old-photo"
-            else:
-                cache_key = "new-photo"
-            assert self._file_index is not None
-            self._file_index.put(
-                cache_key,
-                1.0,
-                1,
-                f"{cache_key}-hash",
-                {"cache_key": cache_key},
-                1.0,
-            )
+            assert self._file_index is None
             return SimpleNamespace(
                 items=[],
                 total_scanned=0,
@@ -265,9 +254,10 @@ def test_clear_waits_for_scan_and_later_scan_rebuilds_index(tmp_path: Path) -> N
         plugin_settings={"sources": {source_type: {}}},
         runtime_paths=runtime_paths,
         last_cursor=None,
+        limit=200,
         last_success_at=None,
     )
-    cache_dir = runtime_paths.plugin_cache_dir(source_type)
+    cache_dir = runtime_paths.plugin_cache_dir("local-photos")
     index_paths = FileIndexCache(cache_dir).user_content_paths
 
     async def scenario() -> None:
@@ -291,7 +281,5 @@ def test_clear_waits_for_scan_and_later_scan_rebuilds_index(tmp_path: Path) -> N
     asyncio.run(scenario())
 
     assert reader.calls == 2
-    assert reader._file_index is not None
-    assert reader._file_index.get("new-photo", 1.0, 1) == {
-        "cache_key": "new-photo"
-    }
+    assert reader._file_index is None
+    assert all(not os.path.lexists(path) for path in index_paths)

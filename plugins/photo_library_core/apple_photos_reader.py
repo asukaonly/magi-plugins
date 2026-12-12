@@ -6,9 +6,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
+from .progress import Position, in_scope, photo_position
 from .reader import (
     ScanResult,
-    _collapse_bursts,
     _file_hash_quick,
     _has_retrievable_signal,
     classify_image_type,
@@ -43,6 +43,7 @@ class ApplePhotosReader:
         *,
         limit: int = 500,
         min_modified_at: float = 0.0,
+        after: Position | None = None,
         capture_after: float | None = None,
         capture_before: float | None = None,
         order_by: str = "modified_at",
@@ -68,33 +69,18 @@ class ApplePhotosReader:
             except OSError:
                 errors += 1
                 continue
-            if item is not None:
-                if capture_after is not None:
-                    capture_ts = float(item.get("capture_timestamp") or 0.0)
-                    if capture_ts <= 0 or capture_ts < float(capture_after):
-                        continue
-                if capture_before is not None:
-                    capture_ts = float(item.get("capture_timestamp") or 0.0)
-                    if capture_ts <= 0 or capture_ts >= float(capture_before):
-                        continue
+            if item is None or not in_scope(item, capture_after, capture_before):
+                continue
+            key = photo_position(item, newest_first=descending)
+            if after is None or key > after:
                 candidates.append(item)
 
-        sort_field = "capture_timestamp" if order_by == "capture_timestamp" else "modified_at"
-        candidates.sort(
-            key=lambda item: float(item.get(sort_field) or 0.0),
-            reverse=descending,
-        )
-        has_more = False
-        if limit > 0:
-            has_more = len(candidates) > limit
-            candidates = candidates[:limit]
-        collapsed = _collapse_bursts(candidates)
-        collapsed.sort(
-            key=lambda item: float(item.get(sort_field) or 0.0),
-            reverse=descending,
-        )
+        if (order_by, descending) not in {("capture_timestamp", True), ("modified_at", False)}:
+            raise ValueError("Unsupported photo scan ordering")
+        candidates.sort(key=lambda item: photo_position(item, newest_first=descending))
+        has_more = limit > 0 and len(candidates) > limit
         return ScanResult(
-            items=collapsed,
+            items=candidates[:limit] if has_more else candidates,
             total_scanned=total,
             errors=errors,
             has_more=has_more,
@@ -224,6 +210,7 @@ class ApplePhotosReader:
             "file_hash": str(_safe_attr(photo, "fingerprint", "") or "") or _file_hash_quick(path),
             "modified_at": modified_at,
             "capture_timestamp": capture_ts or stat.st_mtime,
+            "capture_time_source": "apple_photos" if capture_ts else "modified",
             "datetime_original": _datetime_to_exif_string(_safe_attr(photo, "date_original", None)),
             "camera_make": _text_attr(exif_info, "camera_make"),
             "camera_model": _text_attr(exif_info, "camera_model"),

@@ -40,10 +40,6 @@
         "label": "单次最大数量",
         "description": "每次同步最多处理的照片数量。"
       },
-      "settle_window_hours": {
-        "label": "照片活动等待时间（小时）",
-        "description": "最后一张照片出现后等待多久，才把这次拍摄视为完成。"
-      },
       "analysis_features": {
         "label": "分析能力",
         "description": "要提取的照片信息。"

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -35,6 +38,7 @@ def runtime_paths(tmp_path: Path):
 
 def _session_item(**overrides) -> dict:
     base = {
+        "asset_local_id": "asset:1",
         "session_key": "session:2024-03-09:canon-eos-r5:35.66,139.75",
         "date": "2024-03-09",
         "weekday_index": 5,
@@ -119,6 +123,7 @@ class _FakeReader:
         min_modified_at=0.0,
         exclude_patterns=None,
         analysis_features=None,
+        **kwargs,
     ):
         filtered = [
             item
@@ -133,17 +138,17 @@ class _FakeReader:
 
 
 class TestSourceIdentity:
-    def test_source_item_identity_uses_session_key(self):
+    def test_identity_separates_assets_within_one_session(self):
         source = _source(source_paths=["/photos"])
         item = _session_item()
-        assert (
-            source.source_item_identity(item)
-            == "session:2024-03-09:canon-eos-r5:35.66,139.75"
-        )
+        original = source.source_item_identity(item)
+        assert original != source.source_item_identity(_session_item(asset_local_id="asset:2"))
+        assert original != source.source_item_identity(_session_item(first_capture_ts=42))
+        assert original == source.source_item_identity(_session_item(session_key="different-group"))
 
-    def test_source_item_identity_falls_back_to_unknown(self):
-        source = _source(source_paths=["/photos"])
-        assert source.source_item_identity({}) == "session:unknown"
+    def test_identity_rejects_missing_assets(self):
+        with pytest.raises(ValueError):
+            _source().source_item_identity({})
 
     def test_version_fingerprint_changes_with_session_key(self):
         source = _source(source_paths=["/photos"])
@@ -175,7 +180,8 @@ async def test_build_output_for_photo_session():
     output = await source.build_output(_session_item())
 
     assert output.source_type == "photo_library_directory"
-    assert output.source_item_id == "session:2024-03-09:canon-eos-r5:35.66,139.75"
+    assert output.source_item_id == source.source_item_identity(_session_item())
+    assert output.provenance["timeline_group"]["gap_seconds"] == 90000
     assert output.activity.source.code == "photos"
     assert output.activity.action.code == "capture"
     assert output.activity.object is not None and output.activity.object.code == "photo"
@@ -308,7 +314,7 @@ async def test_collect_items_returns_settled_sessions(tmp_path: Path, runtime_pa
         result.changes[0].payload
     )
     assert result.stats["count"] == 1
-    assert result.next_cursor == "1710000000.0"
+    assert json.loads(result.next_cursor)["modified_since"] == 1710000000.0
 
 
 @pytest.mark.asyncio
@@ -325,10 +331,8 @@ async def test_collect_items_requires_source_paths(runtime_paths):
         plugin_settings={},
     )
 
-    result = await source.collect_items(ctx)
-
-    assert result.changes == []
-    assert result.stats["error"] == "source_paths not configured"
+    with pytest.raises(ValueError, match="Select photo directories"):
+        await source.collect_items(ctx)
 
 
 @pytest.mark.asyncio
@@ -368,7 +372,7 @@ async def test_collect_items_uses_cursor_for_incremental_sync(
         connection_id="test-connection",
         source_type="photo_library_directory",
         manual=False,
-        last_cursor="1500.0",
+        last_cursor=json.dumps({"version": 2, "mode": "incremental", "modified_since": 1500}),
         last_success_at=1500.0,
         limit=100,
         runtime_paths=runtime_paths,
@@ -386,7 +390,7 @@ async def test_collect_items_uses_cursor_for_incremental_sync(
     assert len(result.changes) == 1
     assert result.changes[0].payload["max_modified_at"] == 2000.0
     assert result.stats["photos_seen"] == 1
-    assert result.next_cursor == "2000.0"
+    assert json.loads(result.next_cursor)["modified_since"] == 2000.0
 
 
 @pytest.mark.asyncio
@@ -434,6 +438,7 @@ async def test_collect_items_multi_path_keeps_distinct_sessions(
             min_modified_at=0.0,
             exclude_patterns=None,
             analysis_features=None,
+            **kwargs,
         ):
             if source_path == str(dir_a):
                 return ScanResult(items=items_a, total_scanned=1)
@@ -514,3 +519,106 @@ async def test_collect_items_exclude_patterns_passed_to_reader(
     await source.collect_items(ctx)
 
     assert captured_kwargs.get("exclude_patterns") == ["thumbnails", ".cache"]
+
+def _scan_context(runtime_paths, directory: Path, **settings):
+    return SourceSyncContext(
+        connection_id="test-connection",
+        source_type="photo_library_directory",
+        manual=False,
+        last_cursor=None,
+        last_success_at=None,
+        limit=200,
+        runtime_paths=runtime_paths,
+        plugin_settings={"sources": {"photo_library_directory": {
+            "source_paths": [str(directory)], **settings,
+        }}},
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("recent", [True, False])
+async def test_equal_mtime_pagination_keeps_every_asset_once(
+    tmp_path: Path, runtime_paths, monkeypatch, recent: bool,
+):
+    directory = tmp_path / "photos"
+    directory.mkdir()
+    when = time.time() - (60 if recent else 90_000)
+    for index in range(201):
+        path = directory / f"{index}.jpg"
+        path.write_bytes(str(index).encode())
+        os.utime(path, (when, when))
+
+    monkeypatch.setattr("photo_library_core.reader.extract_exif", lambda path: {
+        "datetime_original": "2024:02:01 11:23:01", "latitude": 31, "longitude": 121,
+    })
+
+    source = _source()
+    context = _scan_context(runtime_paths, directory)
+    first = await source.collect_items(context)
+    assert len(first.changes) == 200 and not first.complete
+    assert str(directory) not in first.next_cursor
+    context.last_cursor = first.next_cursor
+    second = await source.collect_items(context)
+    assert second.next_cursor != first.next_cursor
+    assert len(second.changes) == 1 and second.complete
+    changes = first.changes + second.changes
+    assert len({change.object_id for change in changes}) == 201
+    assert len({change.payload["session_key"] for change in changes}) == 1
+    assert all(len(change.payload["member_paths"]) == 1 for change in changes)
+    assert all(change.occurred_at == change.payload["first_capture_ts"] for change in changes)
+
+    context.last_cursor = second.next_cursor
+    empty = await source.collect_items(context)
+    assert empty.complete and empty.changes == [] and empty.next_cursor == context.last_cursor
+    assert not list(tmp_path.rglob("file_index.db*"))
+
+
+@pytest.mark.asyncio
+async def test_capture_bounds_exclude_missing_exif_and_outside_directory(
+    tmp_path: Path, runtime_paths, monkeypatch,
+):
+    directory = tmp_path / "photos"
+    directory.mkdir()
+    start = time.mktime(time.strptime("2024-02-01", "%Y-%m-%d"))
+    end = time.mktime(time.strptime("2024-02-02", "%Y-%m-%d"))
+    timestamps = {
+        "before": "2024:01:31 23:59:59",
+        "start": "2024:02:01 00:00:00",
+        "end": "2024:02:02 00:00:00",
+        "unknown": "",
+    }
+    for key in timestamps:
+        path = directory / f"{key}.jpg"
+        path.write_bytes(key.encode())
+        os.utime(path, (start+100, start+100))
+    outside = tmp_path / "outside.jpg"
+    outside.write_bytes(b"outside")
+    try:
+        (directory / "link.jpg").symlink_to(outside)
+    except OSError:
+        pass
+
+    def extract(path: Path):
+        assert path.resolve().parent == directory
+        return {"datetime_original": timestamps[path.stem], "latitude": 31, "longitude": 121}
+
+    monkeypatch.setattr("photo_library_core.reader.extract_exif", extract)
+    context = _scan_context(
+        runtime_paths, directory,
+        initial_sync_policy="custom_range", initial_sync_start_ts=start, initial_sync_end_ts=end,
+    )
+    batch = await _source().collect_items(context)
+    assert [change.occurred_at for change in batch.changes] == [start]
+    assert batch.changes[0].payload["member_paths"] == [str(directory / "start.jpg")]
+    assert batch.coverage.scope.start == start and batch.coverage.scope.end == end
+
+
+@pytest.mark.asyncio
+async def test_scan_error_or_removed_source_does_not_return_success(tmp_path, runtime_paths):
+    source = _source(reader=_FakeReader(errors=1), source_paths=[str(tmp_path)])
+    ctx = _scan_context(runtime_paths, tmp_path)
+    with pytest.raises(OSError, match="assets"):
+        await source.collect_items(ctx)
+    ctx.plugin_settings["sources"][ctx.source_type]["source_paths"] = []
+    with pytest.raises(ValueError, match="Select photo directories"):
+        await source.collect_items(ctx)
