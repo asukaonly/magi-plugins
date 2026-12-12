@@ -10,7 +10,7 @@ id = "netease-music"
 name = "NetEase Cloud Music"
 name_i18n = { "zh-CN" = "网易云音乐" }
 icon = "asset:assets/icon.svg"
-version = "0.3.8"
+version = "0.3.9"
 description = "Music you've listened to"
 description_i18n = { "zh-CN" = "你听过的音乐" }
 author = "Magi Team"
@@ -77,19 +77,19 @@ cancel_label = "Not now"
 authorize_on_confirm = false
 enabled_key = "sources.netease_music.enabled"
 configured_key = "sources.netease_music.initial_sync_configured"
-fields = [{ "key" = "sources.netease_music.initial_sync_policy", "type" = "select", "label" = "First Sync Scope", "description" = "Decide how much listening history should be imported when this source is enabled for the first time.", "default" = "lookback_days", "required" = false, "options" = [{ "label" = "Sync full history", "value" = "full" }, { "label" = "Sync recent days", "value" = "lookback_days" }, { "label" = "Only new records from now on", "value" = "from_now" }], "section" = "activation", "surface" = "timeline", "order" = 10, "depends_on_values" = [] }, { "key" = "sources.netease_music.initial_sync_lookback_days", "type" = "number", "label" = "Recent Days", "description" = "Used when the first-sync scope is set to recent days.", "default" = 7, "required" = false, "options" = [], "section" = "activation", "surface" = "timeline", "order" = 20, "depends_on_key" = "sources.netease_music.initial_sync_policy", "depends_on_values" = ["lookback_days"], "minimum" = 1.0 }]
+fields = [{ "key" = "sources.netease_music.db_path", "type" = "path", "path_kind" = "file", "label" = "Cache Database Path", "description" = "Leave empty to use the default database on this device, or choose a specific cache file.", "default" = "", "required" = false, "section" = "general", "surface" = "timeline", "order" = 50 }, { "key" = "sources.netease_music.initial_sync_policy", "type" = "select", "label" = "First Sync Scope", "description" = "Decide how much listening history should be imported when this source is enabled for the first time.", "default" = "lookback_days", "required" = false, "options" = [{ "label" = "Sync full history", "value" = "full" }, { "label" = "Sync recent days", "value" = "lookback_days" }, { "label" = "Only new records from now on", "value" = "from_now" }], "section" = "activation", "surface" = "timeline", "order" = 10 }, { "key" = "sources.netease_music.initial_sync_lookback_days", "type" = "number", "label" = "Recent Days", "description" = "Used when the first-sync scope is set to recent days.", "default" = 7, "required" = false, "section" = "activation", "surface" = "timeline", "order" = 20, "depends_on_key" = "sources.netease_music.initial_sync_policy", "depends_on_values" = ["lookback_days"], "minimum" = 1.0 }]
 
 [[plugin.settings_fields]]
 key = "sources.netease_music.db_path"
 type = "path"
+path_kind = "file"
 label = "Cache Database Path"
-description = "Defaults to the standard NetEase cache database path. If NetEase settings show a cache folder such as C:\\Users\\<you>\\AppData\\Local\\NetEase\\CloudMusic\\cache, do not paste that folder here. Choose the database file under the sibling Library directory instead, usually C:\\Users\\<you>\\AppData\\Local\\NetEase\\CloudMusic\\Library\\webdb.dat."
-default = "~/Library/Application Support/com.netease.163music/Documents/storage/sqlite_storage.sqlite3"
+description = "Leave empty to use the default database on this device, or choose a specific cache file."
+default = ""
 required = false
-section = "advanced_settings"
+section = "general"
 surface = "timeline"
 order = 50
-placeholder = "~/Library/Application Support/com.netease.163music/Documents/storage/sqlite_storage.sqlite3"
 
 [[plugin.settings_fields]]
 key = "sources.netease_music.default_retention_mode"

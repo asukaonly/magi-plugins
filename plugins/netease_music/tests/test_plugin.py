@@ -41,5 +41,7 @@ def test_netease_spec_declares_optional_enrichment_but_default_is_off(monkeypatc
     monkeypatch.setattr(sys, "platform", "darwin")
     _, source, spec = plugin.get_sources()[0]
     assert source.tag_strategy == "off"
+    picker = next(field for field in spec.metadata["activation_flow"]["fields"] if field["key"].endswith(".db_path"))
+    assert picker["default"] == "" and picker["section"] == "general" and picker["path_kind"] == "file"
     assert spec.metadata["external_enrichment"] == "lastfm_https"
     assert spec.metadata["backfill_scopes"] == ["last_7_days", "last_30_days", "custom", "full"]

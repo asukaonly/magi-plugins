@@ -64,6 +64,7 @@ def test_activation_exposes_both_windows_and_zero_excludes_future_events():
     fields = {field.key.rsplit(".", 1)[-1]: field for field in plugin.manifest.activation_flow.fields}
     assert set(fields) == {"lookback_days", "recurring_expansion_days"}
     assert fields["recurring_expansion_days"].minimum == 0
+    assert all(field.section == "general" for field in fields.values())
     reader = Mock()
     reader.get_authorization_status.return_value = "authorized"
     reader.read_events.return_value = [event(-1), event(1)]

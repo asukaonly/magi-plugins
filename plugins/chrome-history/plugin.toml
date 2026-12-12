@@ -10,7 +10,7 @@ id = "chrome-history"
 name = "Chrome"
 name_i18n = { "zh-CN" = "Chrome" }
 icon = "asset:assets/icon.svg"
-version = "0.3.9"
+version = "0.3.10"
 description = "Pages you've visited"
 description_i18n = { "zh-CN" = "你浏览过的网页" }
 author = "Magi Team"
@@ -100,7 +100,7 @@ cancel_label = "Not now"
 authorize_on_confirm = false
 enabled_key = "sources.chrome_history.enabled"
 configured_key = "sources.chrome_history.initial_sync_configured"
-fields = [{ "key" = "sources.chrome_history.initial_sync_policy", "type" = "select", "label" = "First Sync Scope", "description" = "Decide how much history should be imported when this source is enabled for the first time.", "default" = "lookback_days", "required" = false, "options" = [{ "label" = "Sync full history", "value" = "full" }, { "label" = "Sync recent days", "value" = "lookback_days" }, { "label" = "Only new records from now on", "value" = "from_now" }], "section" = "activation", "surface" = "timeline", "order" = 10, "depends_on_values" = [] }, { "key" = "sources.chrome_history.initial_sync_lookback_days", "type" = "number", "label" = "Recent Days", "description" = "Used when the first-sync scope is set to recent days.", "default" = 7, "required" = false, "options" = [], "section" = "activation", "surface" = "timeline", "order" = 20, "depends_on_key" = "sources.chrome_history.initial_sync_policy", "depends_on_values" = ["lookback_days"] }]
+fields = [{ "key" = "sources.chrome_history.profile", "type" = "input", "label" = "Profile", "description" = "Chrome profile directory to read, such as Default or Profile 1.", "default" = "Default", "required" = false, "section" = "general", "surface" = "timeline", "order" = 20 }, { "key" = "sources.chrome_history.initial_sync_policy", "type" = "select", "label" = "First Sync Scope", "description" = "Decide how much history should be imported when this source is enabled for the first time.", "default" = "lookback_days", "required" = false, "options" = [{ "label" = "Sync full history", "value" = "full" }, { "label" = "Sync recent days", "value" = "lookback_days" }, { "label" = "Only new records from now on", "value" = "from_now" }], "section" = "activation", "surface" = "timeline", "order" = 10 }, { "key" = "sources.chrome_history.initial_sync_lookback_days", "type" = "number", "label" = "Recent Days", "description" = "Used when the first-sync scope is set to recent days.", "default" = 7, "required" = false, "section" = "activation", "surface" = "timeline", "order" = 20, "depends_on_key" = "sources.chrome_history.initial_sync_policy", "depends_on_values" = ["lookback_days"] }]
 first_context = { "max_items_per_sync" = 200, "settings_overrides" = { "sources.chrome_history.initial_sync_policy" = "lookback_days", "sources.chrome_history.initial_sync_lookback_days" = 7 } }
 
 [[plugin.settings_fields]]
@@ -236,7 +236,7 @@ label = "Profile"
 description = "Chrome profile directory to read, such as Default or Profile 1."
 default = "Default"
 required = false
-section = "advanced_settings"
+section = "general"
 surface = "timeline"
 order = 20
 

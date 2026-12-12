@@ -54,6 +54,7 @@ def test_chrome_history_activation_flow_declares_first_context_overrides() -> No
     _source_id, _source, spec = plugin.get_sources()[0]
     flow = spec.metadata["activation_flow"]
 
+    assert any(field["key"] == "sources.chrome_history.profile" and field["section"] == "general" for field in flow["fields"])
     assert flow["first_context"]["settings_overrides"] == {
         "sources.chrome_history.initial_sync_policy": "lookback_days",
         "sources.chrome_history.initial_sync_lookback_days": 7,

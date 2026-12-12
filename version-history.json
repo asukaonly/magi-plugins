@@ -69,6 +69,10 @@
       "package_sha256": "cd43b55291246c6550a096a095a9cff3f1daaad56bb2219e6e4c982996259de9",
       "executable_paths": []
     },
+    "apple-photos@0.3.11": {
+      "package_sha256": "1efca527afc096156850a1b3dc9ab5a4a30eac37e33571ed2228c996164ea785",
+      "executable_paths": []
+    },
     "apple-photos@0.3.3": {
       "package_sha256": "e578b0b9de6d653d02380e83b02444f20c169c4232063ae29c4fc49d7d9eff18",
       "executable_paths": []
@@ -143,6 +147,10 @@
     },
     "calendar@0.3.1": {
       "package_sha256": "479c691e012dc0fd1428e3843313490e57a36cdd0c6c89319297eddaac274a68",
+      "executable_paths": []
+    },
+    "calendar@0.3.10": {
+      "package_sha256": "6de03191f8e990d711d04c9e2f28d29de8ad431b4fde0f90908b3d57a5eb364c",
       "executable_paths": []
     },
     "calendar@0.3.2": {
@@ -227,6 +235,10 @@
     },
     "chrome-history@0.3.1": {
       "package_sha256": "721c205a09dc552a04ac8772b586c2c74f69dd7ae2daf1cf24987c2a6443c10c",
+      "executable_paths": []
+    },
+    "chrome-history@0.3.10": {
+      "package_sha256": "33e7af00e24f989c52f512424b887d891aae66d5f04c6b55581722aaa9f05dac",
       "executable_paths": []
     },
     "chrome-history@0.3.2": {
@@ -655,6 +667,10 @@
     },
     "netease-music@0.3.8": {
       "package_sha256": "b5c9726c38c02ea19ab27e55b94deb140761372966f47ce8ee4be0eb8d94adba",
+      "executable_paths": []
+    },
+    "netease-music@0.3.9": {
+      "package_sha256": "d850adf50297a75dc15c49a7e7166533fd745e084e4735b742b1cd2356ec1b58",
       "executable_paths": []
     },
     "obsidian-vault@0.1.3": {

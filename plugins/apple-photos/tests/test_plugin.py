@@ -49,6 +49,8 @@ def test_apple_photos_activation_exposes_optional_library_and_time_range() -> No
     fields = {field["key"].split(".")[-1]: field for field in flow["fields"]}
     assert fields["photos_library_path"]["required"] is False
     assert fields["photos_library_path"]["default"] == ""
+    assert fields["photos_library_path"]["section"] == "general"
+    assert fields["photos_library_path"]["path_kind"] == "file"
     assert fields["initial_sync_policy"]["default"] == "lookback_days"
     assert fields["initial_sync_lookback_days"]["default"] == 7
     assert any(
