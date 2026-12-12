@@ -28,6 +28,7 @@ class _RuntimePaths:
         self._root = root
 
     def plugin_cache_dir(self, plugin_id: str) -> Path:
+        assert plugin_id == "system-media"
         return self._root / plugin_id
 
 
@@ -83,7 +84,7 @@ def test_clear_erases_sessions_and_does_not_poll(
     monkeypatch: Any,
 ) -> None:
     runtime_paths = _RuntimePaths(tmp_path)
-    cache_dir = runtime_paths.plugin_cache_dir("system_media")
+    cache_dir = runtime_paths.plugin_cache_dir("system-media")
     state_path = cache_dir / "state.json"
     settings_path = cache_dir / "settings.json"
     credentials_path = cache_dir / "credentials.json"
@@ -114,7 +115,7 @@ def test_clear_waits_for_active_collect_and_later_collect_recovers(
     monkeypatch: Any,
 ) -> None:
     runtime_paths = _RuntimePaths(tmp_path)
-    state_path = runtime_paths.plugin_cache_dir("system_media") / "state.json"
+    state_path = runtime_paths.plugin_cache_dir("system-media") / "state.json"
     source = SystemMediaTimelineSource()
 
     async def scenario() -> None:
@@ -166,7 +167,8 @@ def test_clear_waits_for_active_collect_and_later_collect_recovers(
 
     assert not state_path.exists()
     diagnostics = asyncio.run(source.flush_runtime_state(runtime_paths=runtime_paths, plugin_settings={}))
-    assert diagnostics["current_track"] == "New Track"
+    assert diagnostics["has_active_session"] is True
+    assert "New Track" not in str(diagnostics)
 
 
 @pytest.mark.parametrize("track", ["A", "B"])
@@ -188,14 +190,14 @@ def test_pause_and_sleep_do_not_inflate_estimated_duration(tmp_path: Path, track
             assert gap == (minute == 66)
         completed = await store.flush_completed(runtime_paths=paths)
         assert [item["duration_seconds"] for item in completed] == [60, 60]
-        assert not (paths.plugin_cache_dir("system_media") / "state.json").exists()
+        assert not (paths.plugin_cache_dir("system-media") / "state.json").exists()
 
     asyncio.run(scenario())
 
 
 def test_clear_removes_state_symlink_without_touching_target(tmp_path: Path) -> None:
     runtime_paths = _RuntimePaths(tmp_path / "runtime")
-    state_path = runtime_paths.plugin_cache_dir("system_media") / "state.json"
+    state_path = runtime_paths.plugin_cache_dir("system-media") / "state.json"
     state_path.parent.mkdir(parents=True)
     external_state = tmp_path / "external-state.json"
     external_state.write_text('{"private": true}', encoding="utf-8")
@@ -214,7 +216,7 @@ def test_clear_removes_state_symlink_without_touching_target(tmp_path: Path) -> 
 
 def test_clear_removes_hardlink_without_touching_other_links(tmp_path: Path) -> None:
     runtime_paths = _RuntimePaths(tmp_path / "runtime")
-    state_path = runtime_paths.plugin_cache_dir("system_media") / "state.json"
+    state_path = runtime_paths.plugin_cache_dir("system-media") / "state.json"
     state_path.parent.mkdir(parents=True)
     external_state = tmp_path / "external-state.json"
     external_state.write_text('{"private": true}', encoding="utf-8")
@@ -237,7 +239,7 @@ def test_clear_removes_hardlink_without_touching_other_links(tmp_path: Path) -> 
 )
 def test_clear_removes_fifo_without_opening_it(tmp_path: Path) -> None:
     runtime_paths = _RuntimePaths(tmp_path / "runtime")
-    state_path = runtime_paths.plugin_cache_dir("system_media") / "state.json"
+    state_path = runtime_paths.plugin_cache_dir("system-media") / "state.json"
     state_path.parent.mkdir(parents=True)
     os.mkfifo(state_path)
 
@@ -258,7 +260,7 @@ def test_clear_rejects_linked_state_directory(tmp_path: Path) -> None:
     external_state = external_cache / "state.json"
     external_state.write_text('{"private": true}', encoding="utf-8")
     original = external_state.read_bytes()
-    (runtime_root / "system_media").symlink_to(
+    (runtime_root / "system-media").symlink_to(
         external_cache,
         target_is_directory=True,
     )
@@ -287,4 +289,4 @@ def test_clear_missing_state_does_not_create_through_linked_ancestor(
         )
     )
 
-    assert not (external_root / "system_media").exists()
+    assert not (external_root / "system-media").exists()

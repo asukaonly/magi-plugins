@@ -42,7 +42,7 @@ class MediaSessionStateStore:
     # ------------------------------------------------------------------
 
     def _state_path(self, runtime_paths: Any) -> Path:
-        return runtime_paths.plugin_cache_dir("system_media") / "state.json"
+        return runtime_paths.plugin_cache_dir("system-media") / "state.json"
 
     def _lock_for(self, path: Path) -> asyncio.Lock:
         key = str(path.resolve())
@@ -186,8 +186,7 @@ class MediaSessionStateStore:
             pending = len(state.get("completed") or [])
 
         return {
-            "current_track": current.get("title") if current else None,
-            "current_app": current.get("app_name") if current else None,
+            "has_active_session": current is not None,
             "pending_sessions": pending,
             "checked_at": now.isoformat(),
         }
