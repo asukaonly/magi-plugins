@@ -11,7 +11,7 @@
     "entries": {
       "local_now_playing": {
         "display_name": "Local Now Playing",
-        "description": "Records music currently playing in local players such as Spotify and Apple Music."
+        "description": "Live samples only. Durations are estimates. Interruptions may leave gaps that cannot be backfilled."
       }
     },
     "fields": {

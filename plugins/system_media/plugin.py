@@ -216,6 +216,7 @@ class SystemMediaPlugin(Plugin):
 
         state_store = MediaSessionStateStore(
             pause_timeout_s=pause_timeout_s,
+            sample_interval_s=sync_interval * 60,
             min_session_s=min_session_s,
         )
         source = SystemMediaTimelineSource(state_store=state_store)
@@ -239,6 +240,7 @@ class SystemMediaPlugin(Plugin):
                     ],
                     metadata={
                         "source_type": "system_media",
+                        "backfill_scopes": [],
                         "default_settings": {
                             field.key.rsplit(".", 1)[-1]: field.model_copy(deep=True).default
                             for field in self.manifest.settings_fields

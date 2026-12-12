@@ -164,9 +164,33 @@ def test_clear_waits_for_active_collect_and_later_collect_recovers(
 
     asyncio.run(scenario())
 
-    resumed_state = json.loads(state_path.read_text(encoding="utf-8"))
-    assert resumed_state["current_session"]["title"] == "New Track"
-    assert resumed_state["current_session"]["artist"] == "New Artist"
+    assert not state_path.exists()
+    diagnostics = asyncio.run(source.flush_runtime_state(runtime_paths=runtime_paths, plugin_settings={}))
+    assert diagnostics["current_track"] == "New Track"
+
+
+@pytest.mark.parametrize("track", ["A", "B"])
+def test_pause_and_sleep_do_not_inflate_estimated_duration(tmp_path: Path, track: str) -> None:
+    from datetime import datetime, timedelta, timezone
+    from system_media.state import MediaSessionStateStore
+
+    store = MediaSessionStateStore()
+    paths = _RuntimePaths(tmp_path)
+
+    async def scenario() -> None:
+        start = datetime.now(timezone.utc)
+        for minute, title in [(0, "A"), (1, "A"), (2, ""), (3, ""), (4, ""), (5, track), (6, track), (66, track)]:
+            gap = await store.apply_poll(
+                runtime_paths=paths,
+                media=MediaState(title=title, playback_status="playing") if title else None,
+                now=start + timedelta(minutes=minute),
+            )
+            assert gap == (minute == 66)
+        completed = await store.flush_completed(runtime_paths=paths)
+        assert [item["duration_seconds"] for item in completed] == [60, 60]
+        assert not (paths.plugin_cache_dir("system_media") / "state.json").exists()
+
+    asyncio.run(scenario())
 
 
 def test_clear_removes_state_symlink_without_touching_target(tmp_path: Path) -> None:

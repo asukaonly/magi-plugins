@@ -11,7 +11,7 @@
     "entries": {
       "local_now_playing": {
         "display_name": "本机正在播放",
-        "description": "记录 Spotify、Apple Music 等本机播放器当前正在播放的音乐。"
+        "description": "仅采样当前播放，时长为估计值。应用关闭、暂停或休眠时可能漏记，无法补录。"
       }
     },
     "fields": {

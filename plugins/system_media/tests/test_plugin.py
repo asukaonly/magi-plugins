@@ -27,6 +27,7 @@ def test_system_media_registers_as_local_now_playing_entry(runtime_platform: str
     assert len(sources) == 1
     _, _, spec = sources[0]
     assert spec.display_name == "Local Now Playing"
+    assert spec.metadata["backfill_scopes"] == []
     assert spec.metadata["source_type"] == "system_media"
     assert spec.metadata["capability_id"] == "listening_history"
     assert spec.metadata["entry_id"] == "local_now_playing"

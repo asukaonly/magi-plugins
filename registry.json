@@ -6153,7 +6153,7 @@
       },
       "icon": "asset:assets/icon.svg",
       "icon_data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxyZWN0IHg9IjUiIHk9IjgiIHdpZHRoPSI1NCIgaGVpZ2h0PSI0MiIgcng9IjEwIiBmaWxsPSIjRDM3QTY4Ii8+PHBhdGggZD0iTTUgMzhoNTR2MmExMCAxMCAwIDAgMS0xMCAxMEgxNUExMCAxMCAwIDAgMSA1IDQwWiIgZmlsbD0iI0I5NTg0RCIvPjxwYXRoIGQ9Im0yNyAxOCAxNSAxMC0xNSAxMFoiIGZpbGw9IiNGRkYwREEiLz48cGF0aCBkPSJNMjcgNTBoMTB2NUgyN3oiIGZpbGw9IiNCOTU4NEQiLz48cGF0aCBkPSJNMjIgNTZoMjAiIHN0cm9rZT0iI0QzN0E2OCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==",
-      "version": "0.3.6",
+      "version": "0.3.7",
       "protocol_version": 2,
       "min_sdk_version": "0.2.0",
       "execution_mode": "trusted_process",
@@ -6300,9 +6300,9 @@
           "en": "Lets magi see music playing on this device"
         }
       },
-      "package_sha256": "9699983cdb6a1d6b59ad0630353ac2a4f616a440637469a13e496b9fe41f435e",
-      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/system-media-0.3.6.tar.gz",
-      "archive_sha256": "5c6657b89913f0b347b98481b151422b74af4051519f4022bb5ce5e9f6b342b5"
+      "package_sha256": "15e621fe1baa0bc30dd6ec58999457e4e0eaf502543c60fc432ec8984ad304c7",
+      "archive_url": "https://github.com/asukaonly/magi-plugins/releases/download/packages/system-media-0.3.7.tar.gz",
+      "archive_sha256": "6ac7bb410f0c613c3977b568d800b6ebccff9bed97582fa47477eda55fb3bf05"
     },
     {
       "plugin_id": "telegram",

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch
+from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch, SourceCoverage
 
 import asyncio
 from datetime import datetime, timezone
@@ -55,9 +55,7 @@ class SystemMediaTimelineSource(Source):
         return datetime.now(timezone.utc)
 
     def source_item_identity(self, item: dict[str, Any]) -> str:
-        return (
-            f"media:{item.get('started_at', '')}:{item.get('app_id', '')}:{item.get('title', '')}"
-        )
+        return super().source_item_identity(item)
 
 
     async def extract_metadata(self, item: dict[str, Any]) -> SourceOutputMetadata:
@@ -129,7 +127,7 @@ class SystemMediaTimelineSource(Source):
 
             # 1. Poll current OS media state and feed into state store
             media = await get_current_media()
-            await self._state_store.apply_poll(
+            interrupted = await self._state_store.apply_poll(
                 runtime_paths=context.runtime_paths,
                 media=media,
                 now=now,
@@ -142,7 +140,20 @@ class SystemMediaTimelineSource(Source):
             items.sort(key=lambda i: i.get("started_at", ""), reverse=True)
 
             return SourceChangeBatch(
-                changes=[SourceChange(object_id=self.source_item_identity(item), version=self.source_item_version_fingerprint(item), payload=item) for item in items],
+                changes=[
+                    SourceChange(
+                        object_id=self.source_item_identity(item),
+                        version=self.source_item_version_fingerprint(item),
+                        occurred_at=_parse_started_at(item["started_at"]),
+                        payload=item,
+                    )
+                    for item in items
+                ],
+                coverage=SourceCoverage(
+                    checked_at=now.timestamp(),
+                    completeness="partial",
+                    gaps=["sampling_interrupted" if interrupted else "live_samples_only"],
+                ),
                 next_cursor=str(now.timestamp()),
                 watermark_ts=now.timestamp(),
                 stats={"count": len(items)},
@@ -174,17 +185,17 @@ class SystemMediaTimelineSource(Source):
         app_name = str(item.get("app_name", ""))
         app_id = str(item.get("app_id", ""))
 
-        duration_minutes = max(1, round(duration_seconds / 60))
+        estimate = f"~{duration_seconds}s"
 
         if artist:
-            headline = f"Listened to '{title}' by {artist} for {duration_minutes}m"
+            headline = f"Listened to '{title}' by {artist} for {estimate}"
             summary = f"Played '{title}' by {artist}"
         else:
-            headline = f"Listened to '{title}' for {duration_minutes}m"
+            headline = f"Listened to '{title}' for {estimate}"
             summary = f"Played '{title}'"
         if app_name:
             summary += f" ({app_name})"
-        summary += f" for {duration_minutes} minute{'s' if duration_minutes != 1 else ''}."
+        summary += f" for {estimate}."
 
         blocks = [
             ContentBlock(kind="text", value=f"Track: {title}"),
@@ -194,7 +205,7 @@ class SystemMediaTimelineSource(Source):
         if album:
             blocks.append(ContentBlock(kind="text", value=f"Album: {album}"))
         blocks.append(ContentBlock(kind="text", value=f"App: {app_name or app_id}"))
-        blocks.append(ContentBlock(kind="text", value=f"Duration: {duration_seconds}s"))
+        blocks.append(ContentBlock(kind="text", value=f"Estimated duration: {duration_seconds}s"))
 
         return self._build_output(
             source_item_id=self.source_item_identity(item),
@@ -226,6 +237,7 @@ class SystemMediaTimelineSource(Source):
                 "started_at": str(item.get("started_at", "")),
                 "ended_at": str(item.get("ended_at", "")),
                 "duration_seconds": duration_seconds,
+                "duration_estimated": True,
             },
             domain_payload={
                 "retention_mode": "analyze_only",

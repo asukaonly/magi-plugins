@@ -7,17 +7,13 @@ the track changes, playback stops, or the pause exceeds a timeout.
 from __future__ import annotations
 
 import asyncio
-import json
-import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from magi_plugin_sdk.fs import atomic_write_managed_text, remove_managed_file
+from magi_plugin_sdk.fs import remove_managed_file
 
 from .models import MediaState
-
-logger = logging.getLogger(__name__)
 
 # Default: pause longer than 5 minutes closes a session.
 DEFAULT_PAUSE_TIMEOUT_S = 300
@@ -25,7 +21,7 @@ DEFAULT_PAUSE_TIMEOUT_S = 300
 DEFAULT_MIN_SESSION_S = 30
 
 class MediaSessionStateStore:
-    """Persist and manage in-flight listening sessions."""
+    """Keep unapproved samples in the worker only, never in a disk cache."""
 
     _locks: dict[str, asyncio.Lock] = {}
 
@@ -34,9 +30,12 @@ class MediaSessionStateStore:
         *,
         pause_timeout_s: int = DEFAULT_PAUSE_TIMEOUT_S,
         min_session_s: int = DEFAULT_MIN_SESSION_S,
+        sample_interval_s: int = 60,
     ) -> None:
         self._pause_timeout_s = pause_timeout_s
         self._min_session_s = min_session_s
+        self._max_gap = sample_interval_s * 1.5
+        self._states: dict[Path, dict[str, Any]] = {}
 
     # ------------------------------------------------------------------
     # Persistence helpers
@@ -54,24 +53,16 @@ class MediaSessionStateStore:
         return lock
 
     def _load(self, path: Path) -> dict[str, Any]:
-        if not path.exists():
-            return {"current_session": None, "completed": []}
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            return {"current_session": None, "completed": []}
-
-    def _save(self, path: Path, state: dict[str, Any]) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_managed_text(
-            path,
-            json.dumps(state, ensure_ascii=True, sort_keys=True),
-        )
+        if path not in self._states:
+            remove_managed_file(path)
+            self._states[path] = {"current_session": None, "completed": []}
+        return self._states[path]
 
     async def clear_user_content(self, *, runtime_paths: Any) -> None:
         """Remove plugin-owned media sessions without reading old state."""
         path = self._state_path(runtime_paths)
         async with self._lock_for(path):
+            self._states.pop(path, None)
             remove_managed_file(path)
 
     # ------------------------------------------------------------------
@@ -84,25 +75,35 @@ class MediaSessionStateStore:
         runtime_paths: Any,
         media: MediaState | None,
         now: datetime,
-    ) -> None:
-        """Process one poll result and update session state."""
+    ) -> bool:
+        """Return whether the previous observation window was interrupted."""
         path = self._state_path(runtime_paths)
         async with self._lock_for(path):
             state = self._load(path)
             current = state.get("current_session")
             completed: list[dict[str, Any]] = list(state.get("completed") or [])
 
+            interrupted = False
+            previous = state.get("polled_at")
+            if previous is not None:
+                elapsed = (now - previous).total_seconds()
+                interrupted = elapsed < 0 or elapsed > self._max_gap
+                if interrupted and current:
+                    self._close_session(current, completed)
+                    current = None
+            state["polled_at"] = now
+
             if media is not None and media.is_playing() and media.title:
                 track_key = media.track_key()
                 now_iso = now.isoformat()
 
-                if current is not None and current.get("track_key") == track_key:
+                if current and current["track_key"] == track_key and not current.get("paused"):
                     # Same track still playing — extend session
                     current["last_seen_at"] = now_iso
                 else:
                     # Track changed — close previous session (if any)
                     if current is not None:
-                        self._close_session(current, now_iso, completed)
+                        self._close_session(current, completed)
 
                     # Start new session
                     current = {
@@ -116,23 +117,24 @@ class MediaSessionStateStore:
                         "last_seen_at": now_iso,
                     }
             elif current is not None:
-                # Nothing playing (or paused) — check pause timeout
+                current["paused"] = True
                 last_seen = datetime.fromisoformat(current["last_seen_at"])
                 if last_seen.tzinfo is None:
                     last_seen = last_seen.replace(tzinfo=timezone.utc)
                 elapsed = (now - last_seen).total_seconds()
                 if elapsed >= self._pause_timeout_s:
-                    self._close_session(current, current["last_seen_at"], completed)
+                    self._close_session(current, completed)
                     current = None
 
-            self._save(path, {"current_session": current, "completed": completed})
+            state.update(current_session=current, completed=completed)
+            return interrupted
 
     def _close_session(
         self,
         session: dict[str, Any],
-        end_time_iso: str,
         completed: list[dict[str, Any]],
     ) -> None:
+        end_time_iso = session["last_seen_at"]
         started = datetime.fromisoformat(session["started_at"])
         ended = datetime.fromisoformat(end_time_iso)
         if started.tzinfo is None:
@@ -168,7 +170,6 @@ class MediaSessionStateStore:
             state = self._load(path)
             completed = list(state.get("completed") or [])
             state["completed"] = []
-            self._save(path, state)
         return completed
 
     async def flush_in_progress(
