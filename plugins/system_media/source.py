@@ -55,6 +55,10 @@ class SystemMediaTimelineSource(Source):
         return datetime.now(timezone.utc)
 
     def source_item_identity(self, item: dict[str, Any]) -> str:
+        # A Windows session can omit the app id even with valid playback
+        # samples. Keep the missing-id namespace distinct from real app ids.
+        if not str(item.get("app_id") or "").strip():
+            item = {**item, "app_id": {"app_name": item.get("app_name") or None}}
         return super().source_item_identity(item)
 
 

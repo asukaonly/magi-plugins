@@ -118,3 +118,37 @@ def test_extract_metadata_emits_listened_fact_hint() -> None:
             },
         }
     ]
+
+
+def test_live_sample_without_application_id_is_still_ingestible(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from unittest.mock import AsyncMock, Mock
+
+    from magi_plugin_sdk.sources import ScopedSourceRuntimePaths, SourceSyncContext
+
+    mod = _load_source_module()
+    from system_media_metadata_under_test.models import MediaState
+
+    source = mod.SystemMediaTimelineSource()
+    start = datetime.now(timezone.utc)
+    source._now = Mock(side_effect=[start + timedelta(minutes=n) for n in (0, 1, 2)])
+    monkeypatch.setattr(mod, "get_current_media", AsyncMock(side_effect=[
+        MediaState(title=title, playback_status="playing") for title in ("A", "A", "B")
+    ]))
+    context = SourceSyncContext(
+        connection_id="local", source_type="system_media", manual=False, limit=20,
+        last_cursor=None, last_success_at=None,
+        runtime_paths=ScopedSourceRuntimePaths("local", "system-media", tmp_path),
+    )
+
+    async def collect():
+        for _ in range(3):
+            batch = await source.collect_items(context)
+        change, = batch.changes
+        output = await source.build_output(change.payload)
+        assert output.source_item_id == change.object_id
+        assert change.occurred_at == start.timestamp()
+        assert change.payload["app_id"] == ""
+        assert change.object_id != source.source_item_identity({**change.payload, "app_id": "player"})
+
+    asyncio.run(collect())

@@ -979,6 +979,10 @@
       "package_sha256": "2e7b1b92cd83a878b5500804b781c39d717a50a842342775751034ac2c63d81c",
       "executable_paths": []
     },
+    "system-media@0.3.9": {
+      "package_sha256": "c79f1770a45ace22055856fffaae9bd3076bea4642ef53e3c9fb8b0db2133d52",
+      "executable_paths": []
+    },
     "telegram@0.2.2": {
       "package_sha256": "0a22bf5fae425f987602282d197562e2495cfd99ceff5c0cfbe09066aff799e1",
       "executable_paths": []
