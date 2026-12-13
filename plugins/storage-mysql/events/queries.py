@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from .common import MysqlEventConnection
 
-from sqlalchemy import false, func, select
+from sqlalchemy import false, func, or_, select, tuple_
+from magi_plugin_sdk.storage_models.event_history import EventHistoryQuery
 from magi_plugin_sdk.storage_models.events import MemoryDomain, RetentionClass
 from magi_plugin_sdk.storage_models.evidence import L1RetrievalScope
 from magi_plugin_sdk.storage_models.event_records import EventEvidenceReference, EventQuery, EventSourceIdentity, MemoryEventRecord
 from .common import event_select, identity, record
-from .schema import events as e
+from .schema import events as e, state
 from magi_plugin_sdk.storage_models.event_overview import EventOverview, EventOverviewQuery
 from .overview import read_event_overview
 
@@ -71,6 +72,47 @@ def filters(query: EventQuery) -> list:
 
 
 class MysqlEventQueries(MysqlEventConnection):
+    async def history_watermark(self) -> tuple[int, int]:
+        async with self._transaction() as connection:
+            row = (await connection.execute(
+                select(state.c.clear_generation, state.c.event_sequence).where(state.c.singleton_id == 1)
+            )).one()
+            return int(row[0]), int(row[1])
+
+    async def query_event_history(self, query: EventHistoryQuery) -> list[MemoryEventRecord]:
+        parts = filters(EventQuery(
+            user_id=query.user_id,
+            start_time=query.start,
+            source_filters=[query.source_type] if query.source_type is not None else None,
+        ))
+        parts.extend((
+            e.c.id <= query.watermark,
+            e.c.l1_retrieval_scope != int(L1RetrievalScope.AUDIT_ONLY),
+            e.c.memory_domain.not_in((int(MemoryDomain.RUNTIME_TELEMETRY), int(MemoryDomain.SYSTEM_CONTROL))),
+        ))
+        if query.end is not None:
+            parts.append(e.c.timestamp < query.end)
+        if query.source_connection_id is not None:
+            connection_id = func.json_unquote(func.json_extract(e.c.metadata_json, "$.source_connection_id"))
+            parts.append(connection_id == query.source_connection_id)
+        if query.text:
+            title = func.coalesce(
+                func.json_unquote(func.json_extract(e.c.metadata_json, "$.activity_snapshot.title")),
+                func.json_unquote(func.json_extract(e.c.metadata_json, "$.title")),
+            )
+            parts.append(or_(
+                func.instr(func.lower(title), func.lower(query.text)) > 0,
+                func.instr(func.lower(e.c.content), func.lower(query.text)) > 0,
+            ))
+        before = query.direction == "before"
+        if query.seek is not None:
+            key = tuple_(e.c.timestamp, e.c.event_id)
+            parts.append(key < query.seek if before else key > query.seek)
+        ordering = (e.c.timestamp.desc(), e.c.event_id.desc()) if before else (e.c.timestamp, e.c.event_id)
+        statement = event_select().where(*parts).order_by(*ordering).limit(query.limit)
+        async with self._transaction() as connection:
+            return [record(row) for row in (await connection.execute(statement)).mappings()]
+
     async def read_event_overview(self, query: EventOverviewQuery) -> EventOverview:
         async with self._transaction() as connection:
             return await read_event_overview(connection, query)
