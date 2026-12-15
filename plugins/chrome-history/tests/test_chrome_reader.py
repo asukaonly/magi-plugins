@@ -191,3 +191,24 @@ def test_visit_identities_survive_regrouping_and_from_now_empty(tmp_path):
         (c.object_id, c.version) for c in all_visits.changes
     ]
     assert len({c.payload["burst_merge_key"] for c in left.changes + right.changes}) == 1
+
+
+def test_from_now_collects_visits_after_admission_before_first_pull(tmp_path):
+    from types import SimpleNamespace
+
+    _build_history_database(tmp_path)
+    stamp = datetime(2026, 7, 1).timestamp() + 0.000001
+    native = 11644473600 * 1_000_000 + int(datetime(2026, 7, 1).timestamp()) * 1_000_000 + 1
+    with sqlite3.connect(tmp_path / "Default" / "History") as db:
+        db.execute("INSERT INTO visits VALUES (5, 1, ?, 0, ?)", (native, 0x20000000))
+    source = _load_plugin_module("source").ChromeHistoryTimelineSource(source_path=str(tmp_path))
+    result = asyncio.run(source.collect_items(SimpleNamespace(
+        runtime_paths=SimpleNamespace(plugin_cache_dir=lambda _: tmp_path / "cache"),
+        last_cursor=None, last_success_at=None, limit=20,
+        plugin_settings={"sources": {"chrome_history": {
+            "initial_sync_policy": "from_now", "initial_sync_start_ts": stamp,
+        }}},
+    )))
+    visit, = result.changes
+    assert visit.occurred_at == stamp
+    assert visit.payload["visit_id"] == "5"

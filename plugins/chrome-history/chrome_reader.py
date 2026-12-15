@@ -73,7 +73,7 @@ class ChromeHistoryReader:
     def resolve_profile_dir(self, source_path: str | None = None, profile: str = "Default") -> Path:
         root = self.resolve_root(source_path)
         candidate = (root / profile).resolve()
-        if candidate.parent != root.resolve() or not candidate.is_dir():
+        if candidate.parent != root.resolve() or candidate.name != profile or not candidate.is_dir():
             raise FileNotFoundError("Invalid Chrome profile")
         return candidate
 

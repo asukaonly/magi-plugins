@@ -10,7 +10,7 @@ id = "firefox-history"
 name = "Firefox"
 name_i18n = { "zh-CN" = "Firefox" }
 icon = "asset:assets/icon.svg"
-version = "0.3.7"
+version = "0.3.8"
 description = "Pages you've visited"
 description_i18n = { "zh-CN" = "你浏览过的网页" }
 author = "Magi Team"

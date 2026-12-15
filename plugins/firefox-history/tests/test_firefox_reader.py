@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 import sqlite3
+
+import pytest
 from pathlib import Path
 
 
@@ -74,16 +76,39 @@ def test_firefox_reader_auto_detects_default_profile_and_filters_embed(tmp_path:
         encoding="utf-8",
     )
 
-    items = reader.read_visits(
+    page = reader.read_visits(
         source_path=str(tmp_path),
         profile="",
         limit=20,
-        initial_lookback_hours=None,
-        merge_window_seconds=60.0,
+        last_cursor=None, start=1_700_000_000, end=1_700_000_200,
     )
 
+    items = page.visits
     assert len(items) == 1
     assert items[0]["title"] == "Mozilla Products"
     assert items[0]["domain"] == "mozilla.org"
     assert abs(float(items[0]["visit_time"]) - 1_700_000_000) < 1
-    assert reader.get_latest_visit_id(source_path=str(tmp_path), profile="") == 2
+    assert page.next_cursor.endswith(":" + items[0]["visit_id"])
+
+
+def test_firefox_never_falls_back_or_reuses_another_profiles_progress(tmp_path: Path) -> None:
+    reader = _load_firefox_reader().FirefoxHistoryReader()
+    for name in ("Work", "Other"):
+        folder = tmp_path / "Profiles" / name
+        folder.mkdir(parents=True)
+        _write_places_db(folder / "places.sqlite")
+    ini = tmp_path / "profiles.ini"
+    ini.write_text("[Install01]\nDefault=Profiles/Work\n")
+    params = dict(source_path=str(tmp_path), limit=5, start=None, end=None)
+    with pytest.raises(FileNotFoundError):
+        reader.read_visits(**params, profile="Missing", last_cursor=None)
+    first = reader.read_visits(**params, profile="", last_cursor=None)
+    assert first.visits[0]["profile"] == "Work"
+    ini.write_text("[Install01]\nDefault=Profiles/Other\n")
+    with pytest.raises(ValueError, match="selection changed"):
+        reader.read_visits(**params, profile="", last_cursor=first.next_cursor)
+    other = reader.read_visits(**params, profile="Other", last_cursor=None)
+    assert other.visits[0]["profile_key"] != first.visits[0]["profile_key"]
+    ini.write_text("[Install01]\nDefault=Profiles/Other\n[Install02]\nDefault=Profiles/Work\n")
+    with pytest.raises(FileNotFoundError):
+        reader.read_visits(**params, profile="", last_cursor=None)

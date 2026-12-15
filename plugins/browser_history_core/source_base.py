@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch
-
-import logging
+import asyncio
 from pathlib import Path
 import re
 import time
-from typing import Any, Protocol
+from typing import Any
 
 from magi_plugin_sdk import UserContentClearContext
+from magi_plugin_sdk.runtime import SourceChange, SourceChangeBatch, SourceCoverage, SourceCoverageScope
 from magi_plugin_sdk.sources import (
     ContentBlock,
     L2BatchPolicy,
@@ -29,34 +28,7 @@ from .normalizers import (
     normalize_domain,
     parse_title_entities,
 )
-
-logger = logging.getLogger(__name__)
-
-
-class BrowserHistoryReaderLike(Protocol):
-    """Reader protocol shared by Chromium and Firefox readers."""
-
-    def read_visits(
-        self,
-        *,
-        source_path: str | None = None,
-        profile: str = "Default",
-        limit: int = 200,
-        last_cursor: str | None = None,
-        initial_lookback_hours: int | None = 24,
-        merge_window_seconds: float = 30 * 60.0,
-    ) -> list[dict[str, Any]]: ...
-
-    def get_latest_visit_id(
-        self,
-        *,
-        source_path: str | None = None,
-        profile: str = "Default",
-    ) -> int: ...
-
-    def prepare_temp_storage(self, temp_root: Path) -> None: ...
-
-    def clear_temp_copies(self, temp_root: Path) -> None: ...
+from .visit_reader import VisitReader
 
 
 class BaseBrowserHistoryTimelineSource(Source):
@@ -81,7 +53,7 @@ class BaseBrowserHistoryTimelineSource(Source):
     def __init__(
         self,
         *,
-        reader: BrowserHistoryReaderLike,
+        reader: VisitReader,
         retention_mode: str | None = None,
         source_path: str | None = None,
         profile: str = "Default",
@@ -95,8 +67,9 @@ class BaseBrowserHistoryTimelineSource(Source):
         self._reader = reader
 
     def source_item_identity(self, item: dict[str, Any]) -> str:
-        return str(item.get("source_item_id") or item.get("visit_id") or "")
-
+        return super().source_item_version_fingerprint({
+            key: item.get(key) for key in ("profile_key", "profile", "visit_id", "visit_time")
+        })
 
     def l2_batch_policy(self, output: SourceOutput) -> L2BatchPolicy | None:
         profile = str(output.provenance.get("profile") or self.profile or "").strip()
@@ -122,99 +95,65 @@ class BaseBrowserHistoryTimelineSource(Source):
                 / "temporary-database-copies"
                 / "browser-history"
             )
-            prepare_temp_storage(temp_root)
+            await asyncio.to_thread(prepare_temp_storage, temp_root)
         source_settings = (
             context.plugin_settings.get("sources", {}).get(self.source_type, {})
             if isinstance(context.plugin_settings.get("sources", {}), dict)
             else {}
         )
         source_path = str(source_settings.get("source_path") or self.source_path or "")
-        profile = str(source_settings.get("profile") or self.profile or "Default")
-        merge_window_minutes = max(
-            1,
-            int(source_settings.get("merge_window_minutes", self.merge_window_minutes)),
+        profile = str(source_settings.get("profile") or self.profile or "")
+        self.merge_window_minutes = max(
+            0, int(source_settings.get("merge_window_minutes", self.merge_window_minutes))
         )
-        initial_sync_policy = str(source_settings.get("initial_sync_policy") or "lookback_days")
-        initial_sync_lookback_days = max(
-            1, int(source_settings.get("initial_sync_lookback_days", 7))
+        policy = str(source_settings.get("initial_sync_policy") or "lookback_days")
+        start = source_settings.get("initial_sync_start_ts")
+        end = source_settings.get("initial_sync_end_ts")
+        if policy not in {"from_now", "lookback_days", "full"}:
+            raise ValueError("Unsupported sync policy for browser history")
+        if policy != "full" and start is None:
+            raise ValueError("Browser history requires a confirmed start time")
+        domain_patterns = _compile_domain_patterns(source_settings.get("filter_domains"))
+        keyword_terms = _normalize_keywords(source_settings.get("filter_keywords"))
+        limit = max(1, context.limit)
+        page = await asyncio.to_thread(
+            self._reader.read_visits, source_path=source_path, profile=profile, limit=limit,
+            last_cursor=context.last_cursor, start=start, end=end,
         )
-        initial_lookback_hours: int | None = max(1, initial_sync_lookback_days) * 24
-        if context.last_cursor is None:
-            if initial_sync_policy == "full":
-                initial_lookback_hours = None
-            elif initial_sync_policy == "from_now":
-                latest_visit_id = self._reader.get_latest_visit_id(
-                    source_path=source_path, profile=profile
-                )
-                return SourceChangeBatch(
-                    changes=[],
-                    next_cursor=str(latest_visit_id) if latest_visit_id > 0 else None,
-                    watermark_ts=context.last_success_at or time.time(),
-                    stats={
-                        "count": 0,
-                        "profile": profile,
-                        "raw_count": 0,
-                        "initial_sync_policy": initial_sync_policy,
-                    },
-                )
-        pull_limit = max(1, context.limit)
-        raw_items = self._reader.read_visits(
-            source_path=source_path,
-            profile=profile,
-            limit=pull_limit,
-            last_cursor=context.last_cursor,
-            initial_lookback_hours=initial_lookback_hours,
-            merge_window_seconds=float(merge_window_minutes) * 60.0,
-        )
-        next_cursor = context.last_cursor
-        watermark_ts = context.last_success_at
-        if raw_items:
-            raw_max_visit_id = max(
-                int(item.get("last_visit_id") or item.get("visit_id") or 0) for item in raw_items
-            )
-            next_cursor = str(raw_max_visit_id) if raw_max_visit_id > 0 else context.last_cursor
-            watermark_ts = max(float(item.get("visit_time") or 0.0) for item in raw_items)
-        continued_count = sum(1 for item in raw_items if not item.get("_emit_item", True))
-        items = [item for item in raw_items if item.get("_emit_item", True)]
-        filter_domains_raw = source_settings.get("filter_domains") or []
-        filter_keywords_raw = source_settings.get("filter_keywords") or []
-        domain_patterns = _compile_domain_patterns(filter_domains_raw)
-        keyword_terms = _normalize_keywords(filter_keywords_raw)
-        filtered_count = 0
-        if domain_patterns or keyword_terms:
-            kept: list[dict[str, Any]] = []
-            for item in items:
-                if _item_matches_filters(item, domain_patterns, keyword_terms):
-                    filtered_count += 1
-                    continue
-                kept.append(item)
-            items = kept
+        # Excluded visits still advance the page. Grouping is display-only so
+        # another visit to the same page on the next pull remains a separate fact.
+        items = [
+            item for item in page.visits
+            if not _item_matches_filters(item, domain_patterns, keyword_terms)
+        ]
+        complete = len(page.visits) < limit
         return SourceChangeBatch(
-            changes=[SourceChange(object_id=self.source_item_identity(item), version=self.source_item_version_fingerprint(item), payload=item) for item in items],
-            next_cursor=str(next_cursor) if next_cursor else None,
-            watermark_ts=watermark_ts,
-            complete=not (sum(
-                    int(item.get("merged_visit_count") or 1)
-                    for item in raw_items
-                    if item.get("_has_new_visit", True)
+            changes=[
+                SourceChange(
+                    object_id=self.source_item_identity(item),
+                    version=self.source_item_version_fingerprint(item),
+                    occurred_at=item["visit_time"],
+                    payload=item,
                 )
-                >= pull_limit),
+                for item in items
+            ],
+            next_cursor=page.next_cursor,
+            watermark_ts=max((item["visit_time"] for item in page.visits), default=context.last_success_at),
+            complete=complete,
+            coverage=SourceCoverage(
+                scope=SourceCoverageScope(start=start, end=end),
+                checked_at=time.time(),
+                completeness="unknown" if complete else "partial",
+                gaps=[] if complete else ["more_visits"],
+            ),
             stats={
                 "count": len(items),
                 "profile": profile,
-                "raw_count": sum(int(item.get("merged_visit_count") or 1) for item in items),
-                "initial_sync_policy": (
-                    initial_sync_policy if context.last_cursor is None else "incremental"
-                ),
-                "filtered_count": filtered_count,
-                "continued_count": continued_count,
-                "merge_window_minutes": merge_window_minutes,
-                "has_more": sum(
-                    int(item.get("merged_visit_count") or 1)
-                    for item in raw_items
-                    if item.get("_has_new_visit", True)
-                )
-                >= pull_limit,
+                "raw_count": len(page.visits),
+                "initial_sync_policy": policy if context.last_cursor is None else "incremental",
+                "filtered_count": len(page.visits) - len(items),
+                "merge_window_minutes": self.merge_window_minutes,
+                "has_more": not complete,
             },
         )
 
@@ -228,7 +167,7 @@ class BaseBrowserHistoryTimelineSource(Source):
                 / "temporary-database-copies"
                 / "browser-history"
             )
-            clear_temp_copies(temp_root)
+            await asyncio.to_thread(clear_temp_copies, temp_root)
 
     async def build_output(self, item: dict[str, Any]) -> SourceOutput:
         url = str(item.get("canonical_url") or item.get("url") or "")
@@ -279,6 +218,11 @@ class BaseBrowserHistoryTimelineSource(Source):
                 "first_visit_id": str(item.get("first_visit_id") or item.get("visit_id") or ""),
                 "last_visit_id": str(item.get("last_visit_id") or item.get("visit_id") or ""),
                 "merged_visit_count": merged_visit_count,
+                "timeline_group": {
+                    "key": item.get("burst_merge_key") or "",
+                    "gap_seconds": self.merge_window_minutes * 60,
+                },
+                "merge_window_minutes": self.merge_window_minutes,
                 "burst_start_time": float(
                     item.get("burst_start_time") or item.get("visit_time") or 0.0
                 ),
@@ -322,7 +266,7 @@ def _compile_domain_patterns(values: Any) -> list[re.Pattern[str]]:
         try:
             patterns.append(re.compile(text, re.IGNORECASE))
         except re.error as exc:
-            logger.warning("Ignoring invalid browser domain filter %r: %s", text, exc)
+            raise ValueError("Invalid browser domain exclusion rule") from exc
     return patterns
 
 

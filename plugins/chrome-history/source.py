@@ -125,7 +125,7 @@ class ChromeHistoryTimelineSource(Source):
         if initial_sync_policy == "lookback_days" and initial_start_time is None:
             start = date.today() - timedelta(days=initial_sync_lookback_days - 1)
             initial_start_time = datetime.combine(start, datetime_time.min).timestamp()
-        if initial_sync_policy == "from_now" and context.last_cursor is None:
+        if initial_sync_policy == "from_now" and initial_start_time is None and context.last_cursor is None:
             latest = self._reader.get_latest_visit_id(source_path=source_path, profile=profile)
             now = time.time()
             return SourceChangeBatch(

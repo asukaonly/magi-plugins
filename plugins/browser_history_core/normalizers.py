@@ -7,7 +7,6 @@ from typing import Any
 from urllib.parse import urlparse, urlunparse
 
 WINDOWS_TO_UNIX_EPOCH_SECONDS = 11644473600
-BURST_WINDOW_SECONDS = 30 * 60.0
 NOISE_PATH_TOKENS = (
     "login",
     "signin",
@@ -27,24 +26,6 @@ NOISE_TITLE_TOKENS = (
     "payment",
     "checkout",
 )
-
-
-def chrome_time_to_unix_seconds(value: int | float | str | None) -> float:
-    """Convert Chromium microseconds since 1601 into Unix seconds."""
-
-    if value in (None, "", 0, "0"):
-        return 0.0
-    numeric = float(value)
-    return max(0.0, (numeric / 1_000_000.0) - WINDOWS_TO_UNIX_EPOCH_SECONDS)
-
-
-def firefox_time_to_unix_seconds(value: int | float | str | None) -> float:
-    """Convert Firefox microseconds since Unix epoch into Unix seconds."""
-
-    if value in (None, "", 0, "0"):
-        return 0.0
-    numeric = float(value)
-    return max(0.0, numeric / 1_000_000.0)
 
 
 _UNREAD_COUNT_PREFIX = re.compile(r"^(?:\(\d+\)\s*)+")
@@ -368,36 +349,3 @@ def parse_title_entities(
         _append_entity_hint(hints, mention_text=wiki_context, entity_type="media")
 
     return hints
-
-
-def should_merge_visit(
-    current: dict[str, Any],
-    candidate: dict[str, Any],
-    *,
-    burst_window_seconds: float = BURST_WINDOW_SECONDS,
-) -> bool:
-    """Return whether two visits should collapse into one timeline item."""
-
-    current_key = str(
-        current.get("burst_merge_key")
-        or burst_merge_key(str(current.get("url") or ""), current.get("title"))
-    )
-    candidate_key = str(
-        candidate.get("burst_merge_key")
-        or burst_merge_key(str(candidate.get("url") or ""), candidate.get("title"))
-    )
-    if not current_key or current_key != candidate_key:
-        return False
-    current_domain = str(current.get("domain") or "")
-    candidate_domain = str(candidate.get("domain") or "")
-    if current_domain != candidate_domain:
-        return False
-    current_time = float(current.get("visit_time") or 0.0)
-    candidate_time = float(candidate.get("visit_time") or 0.0)
-    if candidate_time - current_time > burst_window_seconds:
-        return False
-    current_title = normalize_title(current.get("title"))
-    candidate_title = normalize_title(candidate.get("title"))
-    if current_title and candidate_title and current_title != candidate_title:
-        return False
-    return True

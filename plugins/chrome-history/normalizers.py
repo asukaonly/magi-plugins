@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 from urllib.parse import urlparse, urlunparse
@@ -34,14 +35,14 @@ def chrome_time_to_unix_seconds(value: int | float | str | None) -> float:
 
     if value in (None, "", 0, "0"):
         return 0.0
-    numeric = float(value)
-    return max(0.0, (numeric / 1_000_000.0) - WINDOWS_TO_UNIX_EPOCH_SECONDS)
+    return max(0.0, (int(value) - WINDOWS_TO_UNIX_EPOCH_SECONDS * 1_000_000) / 1_000_000)
 
 
 def unix_seconds_to_chrome_time(value: int | float) -> int:
     """Convert Unix seconds into Chrome/WebKit microseconds since 1601."""
 
-    return int((float(value) + WINDOWS_TO_UNIX_EPOCH_SECONDS) * 1_000_000)
+    # Apply the epoch shift as an integer to preserve the exact microsecond.
+    return math.ceil(value * 1_000_000) + WINDOWS_TO_UNIX_EPOCH_SECONDS * 1_000_000
 
 
 _UNREAD_COUNT_PREFIX = re.compile(r"^(?:\(\d+\)\s*)+")

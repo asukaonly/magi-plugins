@@ -4,7 +4,7 @@ import asyncio
 import importlib.util
 import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 
 def _load_source_module() -> ModuleType:
@@ -42,7 +42,7 @@ class _RuntimePaths:
 
 class _Reader:
     def read_visits(self, *, limit: int, **kwargs):
-        return [
+        return SimpleNamespace(visits=[
             {
                 "visit_id": str(idx),
                 "last_visit_id": str(idx),
@@ -54,10 +54,7 @@ class _Reader:
                 "merged_visit_count": 1,
             }
             for idx in range(1, limit + 1)
-        ]
-
-    def get_latest_visit_id(self, **kwargs) -> int:
-        return 100
+        ], next_cursor=str(limit))
 
 
 class _ClearableReader(_Reader):
@@ -77,14 +74,14 @@ def test_browser_history_marks_has_more_when_limit_is_full() -> None:
     result = asyncio.run(
         source.collect_items(
             SourceSyncContext(
-        connection_id="test-connection",
+                connection_id="test-connection",
                 source_type="browser_history",
                 manual=True,
                 last_cursor="0",
                 last_success_at=None,
                 limit=3,
                 runtime_paths=_RuntimePaths(),
-                plugin_settings={"sources": {"browser_history": {}}},
+                plugin_settings={"sources": {"browser_history": {"initial_sync_policy": "full"}}},
             )
         )
     )
@@ -145,3 +142,30 @@ def test_browser_history_clear_uses_the_plugin_owned_temp_directory(
         / "temporary-database-copies"
         / "browser-history"
     )
+
+
+def test_collection_keeps_one_fact_per_visit_and_never_reads_without_a_live_bound(tmp_path):
+    import pytest
+
+    mod = _load_source_module()
+    source = mod.BaseBrowserHistoryTimelineSource(reader=_Reader())
+    settings = {"initial_sync_policy": "lookback_days"}
+    context = SimpleNamespace(
+        plugin_settings={"sources": {"browser_history": settings}},
+        limit=2, last_success_at=None, last_cursor=None,
+    )
+    with pytest.raises(ValueError, match="confirmed start"):
+        asyncio.run(source.collect_items(context))
+    settings.update(initial_sync_start_ts=1_710_000_000, filter_keywords=["Page 1"])
+    page = asyncio.run(source.collect_items(context))
+    assert not page.complete and page.next_cursor == "2"
+    assert page.coverage.scope.start == 1_710_000_000
+    change, = page.changes
+    assert change.occurred_at == change.payload["visit_time"] == 1_710_000_002
+    assert change.object_id != source.source_item_identity({**change.payload, "profile": "Work"})
+    assert change.object_id == source.source_item_identity({**change.payload, "title": "Renamed"})
+    output = asyncio.run(source.build_output({**change.payload, "burst_merge_key": "same-page"}))
+    assert output.provenance["timeline_group"] == {"key": "same-page", "gap_seconds": 1800}
+    settings["filter_domains"] = ["["]
+    with pytest.raises(ValueError, match="Invalid browser domain"):
+        asyncio.run(source.collect_items(context))

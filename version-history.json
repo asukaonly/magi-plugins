@@ -137,6 +137,10 @@
       "package_sha256": "92d0de259029b4305b9b839d165295041550c3532f73990842cd292b89d39c36",
       "executable_paths": []
     },
+    "browser_history_core@0.3.4": {
+      "package_sha256": "e580f12f824474aba5c93fa157d16559da8ebcb9bc72783329ce5be3f6b8f53f",
+      "executable_paths": []
+    },
     "calendar@0.1.2": {
       "package_sha256": "9590ce4d9fbafd1de6e4b948148b058477c6b39794bc03e22b1969df017d9138",
       "executable_paths": []
@@ -259,6 +263,10 @@
     },
     "chrome-history@0.3.11": {
       "package_sha256": "c2645cf90fd265fd1dc7e2a146475d5ee1218cae5c393e87e10cde5780c0af88",
+      "executable_paths": []
+    },
+    "chrome-history@0.3.12": {
+      "package_sha256": "4e1400a805119bbacb2e5d373b087e420103903f435ba1863026e1387729364f",
       "executable_paths": []
     },
     "chrome-history@0.3.2": {
@@ -401,6 +409,10 @@
       "package_sha256": "3ab227f0a10b0dfffb18f63beb8f4de19404cc85431c12488873f9bc41809bf4",
       "executable_paths": []
     },
+    "edge-history@0.3.8": {
+      "package_sha256": "82760b7d4afbec1c7f4610e17ef5d37442e82b7f012e4d925884812382d4ed95",
+      "executable_paths": []
+    },
     "firefox-history@0.1.2": {
       "package_sha256": "1da11248de10c892a9009f16204f65cd52a22e2b3028488af4589bf829ddbb6f",
       "executable_paths": []
@@ -443,6 +455,10 @@
     },
     "firefox-history@0.3.7": {
       "package_sha256": "32551ac17b7c886908cd82f146313914b4a206195f34d37589231ac821e99bec",
+      "executable_paths": []
+    },
+    "firefox-history@0.3.8": {
+      "package_sha256": "69bbaed508024393b06d2bba0efa2b236b97a8085cf14d63a6b738c38aa30936",
       "executable_paths": []
     },
     "git-activity@0.1.2": {
@@ -847,6 +863,10 @@
     },
     "safari-history@0.3.7": {
       "package_sha256": "d712641046b2825c25446908f3596aea07bc0138863236f943e7ccb990cdb0c7",
+      "executable_paths": []
+    },
+    "safari-history@0.3.8": {
+      "package_sha256": "d16dcac08d1aeca8700ed540e5b223ff659199db04535be8d80ce985401ff2d5",
       "executable_paths": []
     },
     "screen-time@0.2.6": {
