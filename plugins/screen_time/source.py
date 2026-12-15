@@ -13,6 +13,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -155,6 +156,10 @@ class ScreenTimeTimelineSource(Source):
         occurred_at_ts = bucket_end.timestamp() - 1.0
 
         return self._build_output(
+            recall=SourceRecall(
+                label_zh="应用使用记录", label_en="App usage", fold_label="应用使用",
+                fold_field="display_name", duration_field="duration_seconds",
+            ),
             source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(

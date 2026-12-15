@@ -14,6 +14,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -128,6 +129,12 @@ class GitHubActivitySource(Source):
             content_blocks.append(ContentBlock(kind="text", value=f"URL: {item['url']}"))
 
         return self._build_output(
+            recall=SourceRecall(
+                object_kind="github", label_zh="GitHub 动态", label_en="GitHub activity",
+                namespace="issue" if event_kind == "issue" else "pr",
+                object_fields=("repository", "number")
+                if event_kind in {"pull_request", "pull_request_review", "issue"} else (),
+            ),
             source_item_id=str(item.get("source_item_id") or ""),
             activity=self._build_activity(
                 source=self._build_activity_facet(

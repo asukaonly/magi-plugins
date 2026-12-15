@@ -3,14 +3,14 @@ settings_actions = []
 settings_resources = []
 settings_ui_blocks = []
 protocol_version = 2
-min_sdk_version = "0.2.1"
+min_sdk_version = "0.2.10"
 execution_mode = "trusted_process"
 projection_sources = ["photo_library_directory"]
 id = "local-photos"
 name = "Local Photos"
 name_i18n = { "zh-CN" = "本地照片" }
 icon = "asset:assets/icon.png"
-version = "0.3.12"
+version = "0.3.13"
 description = "Photo capture dates and locations in selected folders"
 description_i18n = { "zh-CN" = "所选照片的拍摄时间和地点" }
 author = "Magi Team"

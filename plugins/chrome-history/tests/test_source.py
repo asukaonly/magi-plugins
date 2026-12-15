@@ -47,6 +47,8 @@ def test_chrome_history_output_uses_domain_promotion_key() -> None:
         )
     )
 
+    assert output.recall.object_fields == ("canonical_url",)
+    assert output.recall.relation == "reading"
     assert output.domain_payload["promotion_key"] == "example.com"
 
 

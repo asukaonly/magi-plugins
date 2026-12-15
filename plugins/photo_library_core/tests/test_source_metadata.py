@@ -62,6 +62,8 @@ def test_build_output_includes_photo_source_facets() -> None:
     )
 
     facets = output.domain_payload["source_facets"]
+    assert output.recall.detail_fields == ("device_name",)
+    assert {"name": "photo.primary_location", "text": "Senso-ji"} in facets
     assert {"name": "photo.count", "numeric": 3} in facets
     assert {"name": "photo.device", "text": "iPhone 15 Pro"} in facets
     assert {"name": "photo.location_name", "text": "Senso-ji, Tokyo, Japan"} in facets

@@ -3,14 +3,14 @@ settings_actions = []
 settings_resources = []
 settings_ui_blocks = []
 protocol_version = 2
-min_sdk_version = "0.2.0"
+min_sdk_version = "0.2.10"
 execution_mode = "trusted_process"
 projection_sources = ["firefox_history"]
 id = "firefox-history"
 name = "Firefox"
 name_i18n = { "zh-CN" = "Firefox" }
 icon = "asset:assets/icon.svg"
-version = "0.3.6"
+version = "0.3.7"
 description = "Pages you've visited"
 description_i18n = { "zh-CN" = "你浏览过的网页" }
 author = "Magi Team"

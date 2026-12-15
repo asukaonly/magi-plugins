@@ -3,14 +3,14 @@ settings_actions = []
 settings_resources = []
 settings_ui_blocks = []
 protocol_version = 2
-min_sdk_version = "0.2.0"
+min_sdk_version = "0.2.10"
 execution_mode = "trusted_process"
 projection_sources = ["netease_music"]
 id = "netease-music"
 name = "NetEase Cloud Music"
 name_i18n = { "zh-CN" = "网易云音乐" }
 icon = "asset:assets/icon.svg"
-version = "0.3.9"
+version = "0.3.10"
 description = "Music you've listened to"
 description_i18n = { "zh-CN" = "你听过的音乐" }
 author = "Magi Team"

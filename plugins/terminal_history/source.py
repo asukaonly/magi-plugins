@@ -16,6 +16,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -235,6 +236,9 @@ class TerminalHistorySource(Source):
             occurred_at = time.time()
 
         return self._build_output(
+            recall=SourceRecall(
+                label_zh="终端记录", label_en="Terminal history",
+            ),
             source_item_id=normalized_data["source_item_id"],
             activity=self._build_activity(
                 source=self._build_activity_facet(

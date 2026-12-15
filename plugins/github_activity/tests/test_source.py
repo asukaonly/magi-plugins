@@ -146,6 +146,11 @@ def test_build_output_and_metadata_preserve_project_and_interaction_signal() -> 
     output = asyncio.run(source.build_output(item))
     metadata = asyncio.run(source.extract_metadata(item))
 
+    assert output.recall.object_fields == ("repository", "number")
+    assert output.recall.namespace == "pr"
+    assert asyncio.run(source.build_output({**item, "event_kind": "issue"})).recall.namespace == "issue"
+    assert asyncio.run(source.build_output({**item, "event_kind": "pull_request_review"})).recall == output.recall
+    assert not asyncio.run(source.build_output({**item, "event_kind": "commit"})).recall.object_fields
     assert output.source_type == "github_activity"
     assert output.activity.action.code == "pull_request"
     assert output.activity.qualifiers["repository"] == "acme/app"

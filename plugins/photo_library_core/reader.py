@@ -110,18 +110,21 @@ class ScanResult:
     has_more: bool = False
 
 
-def _file_hash_quick(path: Path, chunk_size: int = 65536) -> str:
-    """Compute a fast SHA-256 hash reading only the first chunk of the file."""
-    h = hashlib.sha256()
+HASH_PREFIX_BYTES = 65536
+
+
+def photo_identity(prefix: bytes, size: int) -> str:
+    """Match the directory scan identity without re-opening the selected file."""
+    return hashlib.sha256(prefix[:HASH_PREFIX_BYTES] + str(size).encode()).hexdigest()[:16]
+
+
+def _file_hash_quick(path: Path) -> str:
+    """Compute the directory scan identity with a bounded prefix read."""
     try:
-        with path.open("rb") as f:
-            data = f.read(chunk_size)
-            h.update(data)
-            # Also include file size for collision resistance
-            h.update(str(path.stat().st_size).encode())
+        with path.open("rb") as stream:
+            return photo_identity(stream.read(HASH_PREFIX_BYTES), os.fstat(stream.fileno()).st_size)
     except OSError:
         return ""
-    return h.hexdigest()[:16]
 
 
 def _parse_exif_datetime(dt_str: str, offset_str: str = "") -> float:

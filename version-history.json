@@ -73,6 +73,10 @@
       "package_sha256": "1efca527afc096156850a1b3dc9ab5a4a30eac37e33571ed2228c996164ea785",
       "executable_paths": []
     },
+    "apple-photos@0.3.12": {
+      "package_sha256": "833dc43bc9e0b284a9070d0f66ac848fe1235785e1df8ca0aab4d9a88426c288",
+      "executable_paths": []
+    },
     "apple-photos@0.3.3": {
       "package_sha256": "e578b0b9de6d653d02380e83b02444f20c169c4232063ae29c4fc49d7d9eff18",
       "executable_paths": []
@@ -129,6 +133,10 @@
       "package_sha256": "5e0da287da4e536cc9fc09e9aca3303cb1dccf7f5f471a8b0fdd7e77e71ba362",
       "executable_paths": []
     },
+    "browser_history_core@0.3.3": {
+      "package_sha256": "92d0de259029b4305b9b839d165295041550c3532f73990842cd292b89d39c36",
+      "executable_paths": []
+    },
     "calendar@0.1.2": {
       "package_sha256": "9590ce4d9fbafd1de6e4b948148b058477c6b39794bc03e22b1969df017d9138",
       "executable_paths": []
@@ -155,6 +163,10 @@
     },
     "calendar@0.3.11": {
       "package_sha256": "305e91144353ada3871c7d56568725e79f5c95b2ba9a99fbf961c43115d7654b",
+      "executable_paths": []
+    },
+    "calendar@0.3.12": {
+      "package_sha256": "9b09791b9772ada76e26bfeb008eadbef5fdf09cc687b71470229e6d650e4b7f",
       "executable_paths": []
     },
     "calendar@0.3.2": {
@@ -243,6 +255,10 @@
     },
     "chrome-history@0.3.10": {
       "package_sha256": "33e7af00e24f989c52f512424b887d891aae66d5f04c6b55581722aaa9f05dac",
+      "executable_paths": []
+    },
+    "chrome-history@0.3.11": {
+      "package_sha256": "c2645cf90fd265fd1dc7e2a146475d5ee1218cae5c393e87e10cde5780c0af88",
       "executable_paths": []
     },
     "chrome-history@0.3.2": {
@@ -381,6 +397,10 @@
       "package_sha256": "69c3b571ecdbb1fd77dc995797d425ae3ae5f594efc68ea5117ca29d02f90dc6",
       "executable_paths": []
     },
+    "edge-history@0.3.7": {
+      "package_sha256": "3ab227f0a10b0dfffb18f63beb8f4de19404cc85431c12488873f9bc41809bf4",
+      "executable_paths": []
+    },
     "firefox-history@0.1.2": {
       "package_sha256": "1da11248de10c892a9009f16204f65cd52a22e2b3028488af4589bf829ddbb6f",
       "executable_paths": []
@@ -421,6 +441,10 @@
       "package_sha256": "656a6135ff68d7d0714d99529a34a58ce214a208cdd2b076e587506435e2905f",
       "executable_paths": []
     },
+    "firefox-history@0.3.7": {
+      "package_sha256": "32551ac17b7c886908cd82f146313914b4a206195f34d37589231ac821e99bec",
+      "executable_paths": []
+    },
     "git-activity@0.1.2": {
       "package_sha256": "de6cd91397579b415210f2889bcdb0ecf4b015edbcf65d58869e192c3e6739f8",
       "executable_paths": []
@@ -439,6 +463,10 @@
     },
     "git-activity@0.3.1": {
       "package_sha256": "bb7174f948df0a432c353ac3120df07c0ccb5a3d966f2a02731e702f1147aefe",
+      "executable_paths": []
+    },
+    "git-activity@0.3.10": {
+      "package_sha256": "2193fc8cf8bc53c1b4cbd27d82b78af9868655c5c6609a0f8e34a5c8b0115da8",
       "executable_paths": []
     },
     "git-activity@0.3.2": {
@@ -503,6 +531,10 @@
     },
     "github-activity@0.3.4": {
       "package_sha256": "3eb01f2adfef9f11aa76853edb0246669aae1795bf8887a2f54d3594516123c8",
+      "executable_paths": []
+    },
+    "github-activity@0.3.5": {
+      "package_sha256": "1c83c809d573d7cd82c39d0c199d40fdc71a1ce6b3e83d126151451a4f87360d",
       "executable_paths": []
     },
     "gmail@0.1.0": {
@@ -585,6 +617,10 @@
       "package_sha256": "cd614ff81a7a9026f153771b5f04e1e2eaa9faa5ef58f80a8f083c96ecd5b81b",
       "executable_paths": []
     },
+    "local-photos@0.3.13": {
+      "package_sha256": "e9bd66e1fe17604e2e84cc31a271deaa11e6c799b31a6c79e989f7e7ae7a6c93",
+      "executable_paths": []
+    },
     "local-photos@0.3.2": {
       "package_sha256": "bd63ed581c04fa2614b1bbff009ae25e13f2f1376fd07a67695372adc8bf2c7b",
       "executable_paths": []
@@ -643,6 +679,10 @@
     },
     "netease-music@0.3.1": {
       "package_sha256": "6d4ae9c3f6c3615d9b17ad109d51bae409efeee6b93cb7a86d335adb255df433",
+      "executable_paths": []
+    },
+    "netease-music@0.3.10": {
+      "package_sha256": "6991e0ae216abf67ca6232862925dd7e13b50b501bf1ab27f16e939e232d7ac8",
       "executable_paths": []
     },
     "netease-music@0.3.2": {
@@ -757,6 +797,10 @@
       "package_sha256": "0c5574fc0681a5761dd5d5dccd0225586999e978b5bc30c15abbaab0031e3050",
       "executable_paths": []
     },
+    "photo_library_core@0.3.7": {
+      "package_sha256": "33e74c10175ae5402c9bb8a2807a6f9c43d9ea81160fa2715bf8ee066daeede8",
+      "executable_paths": []
+    },
     "safari-history@0.1.2": {
       "package_sha256": "22546175ca3fa163a0abdae0512f12466b1bf9be7e5ed2482cf6bc5a4b708409",
       "executable_paths": []
@@ -801,6 +845,10 @@
       "package_sha256": "2c5913f422ad1c5250401f1c74a33fa70b8ac2539c6a7ef6741c0a30f8520aac",
       "executable_paths": []
     },
+    "safari-history@0.3.7": {
+      "package_sha256": "d712641046b2825c25446908f3596aea07bc0138863236f943e7ccb990cdb0c7",
+      "executable_paths": []
+    },
     "screen-time@0.2.6": {
       "package_sha256": "0f1e0a8b3558633fc52b43d39b4b1da01d6f3a90eb1f55e98fe5786e6ba03b8d",
       "executable_paths": []
@@ -843,6 +891,10 @@
     },
     "screen-time@0.4.5": {
       "package_sha256": "39924ecfee6311522be31eadb59375c4c835db52725944568f92e98c8a65dd0d",
+      "executable_paths": []
+    },
+    "screen-time@0.4.6": {
+      "package_sha256": "67986d974c0d8cb25511d973eb96039f55dddfe3ddb8ddd6c0baa8b2a4f94aad",
       "executable_paths": []
     },
     "screenshot_timeline@0.5.2": {
@@ -975,6 +1027,10 @@
       "package_sha256": "c94c9aa8c2adb52f2c17a4635f1c00c31a63237eab7260eaff0e52c60bfddb2a",
       "executable_paths": []
     },
+    "storage-mysql@1.2.1": {
+      "package_sha256": "d1db5bd739fd184520d60813407cc2e8fa5fd629f67382f122c362303dd93c5f",
+      "executable_paths": []
+    },
     "system-media@0.1.2": {
       "package_sha256": "d289be73fdd3d8536e04f22e6e1afedc5eb3ef726a94d29eeeb3ecb1ae1b0967",
       "executable_paths": []
@@ -997,6 +1053,10 @@
     },
     "system-media@0.3.1": {
       "package_sha256": "02608f93482e8743a13806457dffde1d569de325c89b4d6bb8adb216d1faf8c6",
+      "executable_paths": []
+    },
+    "system-media@0.3.10": {
+      "package_sha256": "51a4bdad26263b3c72207a36cfa0edf8bd1b115f7d74cf1142d12073075f26f5",
       "executable_paths": []
     },
     "system-media@0.3.2": {
@@ -1105,6 +1165,10 @@
     },
     "terminal-history@0.3.5": {
       "package_sha256": "0aa471ef3a5d64d6896c7578e2c4fef2c40252a2fcee5e3fdd50a8e8c427528f",
+      "executable_paths": []
+    },
+    "terminal-history@0.3.6": {
+      "package_sha256": "ff5e24e922b0537694ad8ee093903794c64e2ddda72b7fcc11578f6a941abc02",
       "executable_paths": []
     },
     "weixin@0.2.6": {

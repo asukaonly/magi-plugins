@@ -106,7 +106,7 @@ class ApplePhotosReader:
                 item = self._photo_to_item(
                     photo,
                     min_modified_at=0.0,
-                    include_hidden=True,
+                    include_hidden=False,
                     require_signal=False,
                 )
             except OSError:
@@ -157,7 +157,8 @@ class ApplePhotosReader:
         try:
             return list(photosdb.photos(uuid=uuids, images=True, movies=False, intrash=False))
         except TypeError:
-            return [photo for photo in photosdb.photos() if str(getattr(photo, "uuid", "")) in set(uuids)]
+            # An unsupported UUID lookup must not trigger an entire library scan.
+            return []
 
     def _photo_to_item(
         self,
@@ -167,7 +168,7 @@ class ApplePhotosReader:
         include_hidden: bool,
         require_signal: bool,
     ) -> dict[str, Any] | None:
-        if not bool(_safe_attr(photo, "isphoto", True)):
+        if not bool(_safe_attr(photo, "isphoto", True)) or bool(_safe_attr(photo, "intrash", False)):
             return None
         if not include_hidden and (
             bool(_safe_attr(photo, "hidden", False)) or not bool(_safe_attr(photo, "visible", True))

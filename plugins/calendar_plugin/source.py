@@ -13,6 +13,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceSyncContext,
 )
 
@@ -210,6 +211,10 @@ class CalendarTimelineSource(Source):
         # Normalize
         normalized_data = normalize_calendar_event(event, self)
         return self._build_output(
+            recall=SourceRecall(
+                detail_fields=("title", "location"), include_title=True,
+                label_zh="日历", label_en="Calendar",
+            ),
             source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(

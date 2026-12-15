@@ -199,6 +199,8 @@ async def test_build_output_for_photo_session():
         "image",
         "image",
     ]
+    assert output.domain_payload["media_object"] == {"kind": "image", "location": "Tokyo Tower"}
+    assert "/photos/" not in str(output.to_dict())
     assert output.tags == ["photo_library", "session", "geo", "Tokyo Tower", "东京"]
     assert output.provenance["device_name"] == "Canon EOS R5"
     assert output.provenance["photo_count"] == 3

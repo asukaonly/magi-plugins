@@ -34,6 +34,9 @@ def test_build_output_includes_music_source_facets() -> None:
         )
     )
 
+    assert output.recall.object_fields == ("track_id",)
+    assert output.recall.relation == "distinct"
+    assert "track_alias" in output.recall.detail_fields
     facets = output.domain_payload["source_facets"]
     assert {"name": "music.track", "text": "Song A"} in facets
     assert {"name": "music.track_alias", "text": "Alias A"} in facets

@@ -21,6 +21,7 @@ from magi_plugin_sdk.sources import (
     SourceSyncContext,
 )
 
+from .recall import page_recall
 from .normalizers import (
     build_fact_hints,
     build_relation_candidates,
@@ -244,6 +245,7 @@ class BaseBrowserHistoryTimelineSource(Source):
         if title:
             content_blocks.append(ContentBlock(kind="text", value=title))
         return self._build_output(
+            recall=page_recall(url, item.get("visit_id")),
             source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(

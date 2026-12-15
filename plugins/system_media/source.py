@@ -14,6 +14,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -212,6 +213,10 @@ class SystemMediaTimelineSource(Source):
         blocks.append(ContentBlock(kind="text", value=f"Estimated duration: {duration_seconds}s"))
 
         return self._build_output(
+            recall=SourceRecall(
+                detail_fields=("title", "artist", "album", "app_name"), include_title=True,
+                label_zh="媒体播放", label_en="Media playback",
+            ),
             source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(

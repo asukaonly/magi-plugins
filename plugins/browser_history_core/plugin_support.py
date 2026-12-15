@@ -9,6 +9,9 @@ from magi_plugin_sdk import (
     SummaryProfileSpec,
 )
 
+from .recall import localized_summary
+
+
 DEFAULT_SETTINGS = {
     "enabled": False,
     "sync_mode": "interval",
@@ -309,5 +312,6 @@ def build_temporal_summary_features(
         "top_domains": top_domains,
         "revisit_domains": revisit_domains,
         "summary_lines": summary_lines,
+        "summary_lines_zh": localized_summary(top_domains),
         "source_type": source_type,
     }

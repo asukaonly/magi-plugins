@@ -3,14 +3,14 @@ settings_actions = []
 settings_resources = [{ "resource_name" = "permissions", "resource_type" = "channel_status", "requires_enabled" = false, "description" = "Live macOS permission grant required by the Safari history plugin.", "metadata" = {  } }]
 settings_ui_blocks = [{ "block_id" = "macos_permissions", "type" = "resource_picker", "title" = "macOS Permissions", "description" = "Full Disk Access is required to read Safari History.db.", "resource_name" = "permissions", "value_key" = "_readonly", "presentation" = "permission_status", "depends_on_values" = [] }]
 protocol_version = 2
-min_sdk_version = "0.2.0"
+min_sdk_version = "0.2.10"
 execution_mode = "trusted_process"
 projection_sources = ["safari_history"]
 id = "safari-history"
 name = "Safari"
 name_i18n = { "zh-CN" = "Safari" }
 icon = "asset:assets/icon.svg"
-version = "0.3.6"
+version = "0.3.7"
 description = "Pages you've visited"
 description_i18n = { "zh-CN" = "你浏览过的网页" }
 author = "Magi Team"

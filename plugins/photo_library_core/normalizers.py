@@ -66,6 +66,10 @@ def build_session_source_facets(session: dict[str, Any]) -> list[dict[str, Any]]
     """Build exact source facets for structured L1 recall."""
     facets: list[dict[str, Any]] = []
 
+    primary = str(session.get("apple_photos_place_name") or session.get("location_name") or "").strip()
+    if primary:
+        facets.append({"name": "photo.primary_location", "text": primary})
+
     photo_count = _int_value(session.get("photo_count"))
     if photo_count is not None:
         facets.append({"name": "photo.count", "numeric": photo_count})

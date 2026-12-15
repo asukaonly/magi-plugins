@@ -18,6 +18,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -37,6 +38,7 @@ from .normalizers import (
     build_session_source_facets,
 )
 from .reader import PhotoLibraryReader
+from .objects import PhotoObjectStore
 from .progress import capture_bounds, decode_progress, in_scope, photo_position
 from .sessions import aggregate_sessions
 
@@ -90,6 +92,7 @@ class PhotoLibraryTimelineSource(Source):
         self._reader = reader or PhotoLibraryReader()
         self._apple_reader = apple_reader or ApplePhotosReader()
         self._operation_lock = asyncio.Lock()
+        self.object_store = PhotoObjectStore(self, self._apple_reader)
 
     async def clear_user_content(self, context: UserContentClearContext) -> None:
         """Delete the local photo metadata index without touching source state."""
@@ -349,18 +352,16 @@ class PhotoLibraryTimelineSource(Source):
             except (OSError, OverflowError, ValueError):
                 pass
 
-        # Hero thumbnails: first / middle / last representative.
-        reps: list[dict[str, Any]] = list(item.get("representative_photos") or [])
-        content_blocks: list[ContentBlock] = []
-        hero_indices = (
-            [0, len(reps) // 2, len(reps) - 1] if len(reps) >= 3 else list(range(len(reps)))
-        )
-        seen_paths: set[str] = set()
-        for idx in hero_indices:
-            path = str(reps[idx].get("path", "")) if 0 <= idx < len(reps) else ""
-            if path and path not in seen_paths:
-                content_blocks.append(ContentBlock(kind="image", value=path))
-                seen_paths.add(path)
+        # Keep filesystem locations in the source journal only.
+        reps = [
+            {key: value for key, value in photo.items() if key != "path"}
+            for photo in item.get("representative_photos", [])
+        ]
+        content_blocks = [
+            ContentBlock(kind="image", value=asset_id)
+            for asset_id in dict.fromkeys(photo.get("asset_local_id") for photo in reps)
+            if isinstance(asset_id, str) and asset_id
+        ]
 
         provenance: dict[str, Any] = {
             "source_id": self.source_id,
@@ -391,10 +392,15 @@ class PhotoLibraryTimelineSource(Source):
 
         domain_payload = {
             "representative_photos": reps,
+            "media_object": {"kind": "image", "location": location},
             "source_facets": build_session_source_facets(item),
         }
 
         return self._build_output(
+            recall=SourceRecall(
+                detail_fields=("device_name",), include_title=True,
+                label_zh="照片", label_en="Photos",
+            ),
             source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(

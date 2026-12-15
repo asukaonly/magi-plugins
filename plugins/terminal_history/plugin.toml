@@ -3,14 +3,14 @@ settings_actions = []
 settings_resources = []
 settings_ui_blocks = []
 protocol_version = 2
-min_sdk_version = "0.2.0"
+min_sdk_version = "0.2.10"
 execution_mode = "trusted_process"
 projection_sources = ["terminal_history"]
 id = "terminal-history"
 name = "Terminal History"
 name_i18n = { "zh-CN" = "终端历史" }
 icon = "asset:assets/icon.svg"
-version = "0.3.5"
+version = "0.3.6"
 description = "Commands you've run in the terminal"
 description_i18n = { "zh-CN" = "终端中执行过的命令" }
 author = "Magi Team"

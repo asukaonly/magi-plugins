@@ -3,14 +3,14 @@ settings_actions = []
 settings_resources = [{ "resource_name" = "calendar_lists", "resource_type" = "collection", "requires_enabled" = false, "description" = "Selectable calendars grouped by account/source.", "metadata" = {  } }]
 settings_ui_blocks = [{ "block_id" = "selected_calendars", "type" = "resource_picker", "title" = "Calendars", "description" = "Only selected calendars sync. With no selection, no events are read.", "resource_name" = "calendar_lists", "value_key" = "sources.calendar.selected_calendar_ids", "presentation" = "calendar_list", "depends_on_key" = "sources.calendar.authorization_configured", "depends_on_values" = ["true"] }]
 protocol_version = 2
-min_sdk_version = "0.2.0"
+min_sdk_version = "0.2.10"
 execution_mode = "trusted_process"
 projection_sources = ["calendar"]
 id = "calendar"
 name = "Calendar"
 name_i18n = { "zh-CN" = "日历" }
 icon = "asset:assets/icon.png"
-version = "0.3.11"
+version = "0.3.12"
 description = "Planned events in your selected calendars"
 description_i18n = { "zh-CN" = "所选日历中的日程安排" }
 author = "Magi Team"

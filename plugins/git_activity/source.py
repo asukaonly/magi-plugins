@@ -16,6 +16,7 @@ from magi_plugin_sdk.sources import (
     Source,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -359,6 +360,11 @@ class GitActivitySource(Source):
             )
 
         return self._build_output(
+            recall=SourceRecall(
+                detail_fields=("repo_name", "representative_messages")
+                if not provenance.get("sensitive_redacted") else (),
+                include_title=True, label_zh="Git 活动", label_en="Git activity",
+            ),
             source_item_id=normalized_data["source_item_id"],
             activity=self._build_activity(
                 source=self._build_activity_facet(

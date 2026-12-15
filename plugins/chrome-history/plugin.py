@@ -13,6 +13,7 @@ from magi_plugin_sdk import (
 
 from .chrome_reader import _default_chrome_root
 from .source import ChromeHistoryTimelineSource
+from browser_history_core.recall import localized_summary
 
 
 DEFAULT_SETTINGS = {
@@ -359,4 +360,5 @@ class ChromeHistoryPlugin(Plugin):
             "top_domains": top_domains,
             "revisit_domains": revisit_domains,
             "summary_lines": summary_lines,
+            "summary_lines_zh": localized_summary(top_domains),
         }

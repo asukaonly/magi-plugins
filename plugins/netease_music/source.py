@@ -17,6 +17,7 @@ from magi_plugin_sdk.sources import (
     ContentBlock,
     SourceMemoryPolicy,
     SourceOutput,
+    SourceRecall,
     SourceOutputMetadata,
     SourceSyncContext,
 )
@@ -243,6 +244,12 @@ class NeteaseMusicTimelineSource(Source):
             occurred_at = occurred_at / 1000
 
         return self._build_output(
+            recall=SourceRecall(
+                detail_fields=("track_name", "artist_name", "album_name", "track_alias"),
+                include_title=True, label_zh="网易云音乐", label_en="NetEase Music",
+                object_kind="track", relation="distinct",
+                object_fields=("track_id",) if item.get("track_id") else (),
+            ),
             source_item_id=self.source_item_identity(item),
             activity=self._build_activity(
                 source=self._build_activity_facet(

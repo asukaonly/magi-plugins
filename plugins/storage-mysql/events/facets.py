@@ -123,7 +123,9 @@ class MysqlEventFacets(MysqlEventConnection):
     ) -> list[MemoryEventRecord]:
         source_values = list(dict.fromkeys(v for v in [*(sources or []), source] if v))
         text_values = [v for v in normalized_text_values if v]
-        if not source_values or not text_values or not facet_names:
+        if not text_values or not facet_names:
+            return []
+        if (sources is not None or source is not None) and not source_values:
             return []
         candidates = select(s.facets.c.event_key).where(
             *facet_filters(
